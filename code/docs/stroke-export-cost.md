@@ -9,17 +9,18 @@ SPDX-License-Identifier: Apache-2.0
 Cost of exporting rooms with many stroke nodes, before and after erasing, on
 both canvas backends. Tracks InditexTech/weavejs-backend#193.
 
-> **Provisional.** Measured against a local build of weavejs branch
-> `feature/GH-1313-add-stroke-eraser-tool-that` (SDK `5.11.0-SNAPSHOT`, commit
-> `fd0974c03`, **dirty**: the stroke eraser was not committed yet). Re-measure
-> with the released weavejs 5.11.0 and replace these numbers.
+> **Provisional.** The numbers below were measured against a local build of the
+> weavejs branch `feature/GH-1313-add-stroke-eraser-tool-that` (SDK
+> `5.11.0-SNAPSHOT`, commit `fd0974c03`, dirty) before 5.11.0 was released. The
+> backend now depends on `5.11.0` and `npm run check:strokes` passes on it; the
+> export timings have not been re-measured on the release yet.
 
 ## How it was measured
 
 A one-off script (not kept in the repo) built the rooms and timed the exports
 through `renderWeaveRoom`, `exportNodesServerSide`, `exportAreaServerSide`,
-`sharp` and `pdf-lib`, as the export jobs do. Re-measure the same way when
-weavejs 5.11.0 ships.
+`sharp` and `pdf-lib`, as the export jobs do. Re-measure the same way on
+5.11.0 and replace these numbers.
 
 The room holds `STROKES` short strokes on a 70-column grid. "Erased" splits every
 ~3rd stroke into 3 pieces (what the stroke eraser produces: ordinary stroke
