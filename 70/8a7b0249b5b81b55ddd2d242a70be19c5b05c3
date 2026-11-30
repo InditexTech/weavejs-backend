@@ -1,0 +1,23 @@
+code/docs/stroke-export-cost.md
+  s_932b9ea24c6a06::t_2b000ef9d6557d 12-16,22-23
+code/package-lock.json
+  s_932b9ea24c6a06::t_d3ee264982bdf5 20-25,3001-3003,3006-3007,3104-3106,3109-3110,3211-3213,3216,3316-3318,3324-3325,3366-3368,3371-3372,3384-3386
+code/package.json
+  s_932b9ea24c6a06::t_0c19841c9ac4f8 101-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "708a7b0249b5b81b55ddd2d242a70be19c5b05c3",
+  "prompts": {},
+  "sessions": {
+    "s_932b9ea24c6a06": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_de7b0af83ffeVP9hBNmz4VDoJ3",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Jesus Manuel Piñeiro Cid <jesusmpc@inditex.com>"
+    }
+  }
+}
