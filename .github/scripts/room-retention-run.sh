@@ -45,6 +45,21 @@ request() {
   curl "${args[@]}" "$target"
 }
 
+backend_message() {
+  # The message of the last response body, empty when there is none or it is not
+  # JSON. The token is masked in case a proxy ever echoes it back.
+  local message
+  message="$(jq -r '.message // empty' "$work_dir/body" 2>/dev/null | head -c 300 || true)"
+  printf '%s' "${message//"$RETENTION_TRIGGER_TOKEN"/***}"
+}
+
+explain() {
+  # explain STATUS: ": <message>" or a note that the backend sent none
+  local message
+  message="$(backend_message)"
+  printf '(HTTP %s): %s' "$1" "${message:-no message in the response}"
+}
+
 body="$(jq -n \
   --arg dry "${RETENTION_DRY_RUN:-}" \
   --arg rooms "${RETENTION_PROTECTED_ROOMS:-}" \
@@ -78,7 +93,7 @@ case "$status" in
   404) echo "::error::the retention endpoint is not available (404): is RETENTION_TRIGGER_TOKEN set on the backend?"; exit 1 ;;
   409) echo "::error::a retention run is already in progress on the backend (409)"; exit 1 ;;
   400) echo "::error::the backend rejected the configuration (400): $(jq -c '.errors // .message' "$work_dir/body")"; exit 1 ;;
-  *) echo "::error::unexpected answer starting the run (HTTP $status)"; exit 1 ;;
+  *) echo "::error::unexpected answer starting the run $(explain "$status")"; exit 1 ;;
 esac
 
 run_id="$(jq -r '.runId' "$work_dir/body")"
@@ -134,14 +149,14 @@ while :; do
       ;;
     5*)
       errors_in_a_row=$((errors_in_a_row + 1))
-      echo "the backend answered HTTP ${status} (attempt ${errors_in_a_row})"
+      echo "the backend answered $(explain "$status") (attempt ${errors_in_a_row})"
       if [ "$errors_in_a_row" -ge 10 ]; then
         echo "::error::the backend kept failing while waiting for the run"
         exit 1
       fi
       continue
       ;;
-    *) echo "::error::unexpected answer reading the run (HTTP $status)"; exit 1 ;;
+    *) echo "::error::unexpected answer reading the run $(explain "$status")"; exit 1 ;;
   esac
 
   state="$(jq -r '.run.state' "$work_dir/body")"

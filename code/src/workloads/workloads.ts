@@ -7,175 +7,91 @@ import { getLogger } from "../logger/logger.js";
 import { JobHandler } from "./types.js";
 import { getServiceConfig } from "../config/config.js";
 import { getDatabaseCloudCredentialsToken } from "../utils.js";
-import { AccessToken } from "@azure/identity";
+import { createDatabasePasswordProvider } from "./database-password.js";
 import PgBoss from "pg-boss";
 
 let logger = null as unknown as ReturnType<typeof getLogger>;
 let activeBoss: pgBoss | null = null;
-let standbyBoss: pgBoss | null = null;
-
-const RENEW_TOKEN_CHECK_INTERVAL = 60 * 1000; // 1 minute
-const RENEW_TOKEN_THRESHOLD = 5 * 60 * 1000; // 5 minutes
-const CLOSE_STANDBY_BOSS_DELAY = 5 * 60 * 1000; // 5 minutes
 
 const jobs: Partial<Record<JobHandler, unknown>> = {};
+
+const initQueues = async (boss: PgBoss) => {
+  await boss.clearStorage();
+
+  await initRemoveImageBackgroundQueue(boss);
+  await initNegateImageQueue(boss);
+  await initFlipImageQueue(boss);
+  await initGrayscaleImageQueue(boss);
+  await initGenerateImagesQueue(boss);
+  await initEditImageQueue(boss);
+  await initDeleteImageQueue(boss);
+  await initDeleteVideoQueue(boss);
+  await initDeleteTemplateQueue(boss);
+  await initExportPageToImageQueue(boss);
+  await initExportRoomToPdfQueue(boss);
+  await initExportFramesToPdfQueue(boss);
+  await initGeneratePresentationModeImagesQueue(boss);
+  await initEditFallbackImageQueue(boss);
+  await initRoomRetentionQueue(boss);
+};
+
+// A single pg-boss lives for the whole process. With cloud credentials the
+// password is a function that pg calls on every new connection, so the
+// connections opened after the first token expires still authenticate and
+// the jobs and workers never have to move to another instance.
+const createBoss = (config: ReturnType<typeof getServiceConfig>) => {
+  if (config.database.kind === "connection_string") {
+    return new pgBoss({
+      connectionString: config.database.connection.connectionString,
+      migrate: true,
+      monitorStateIntervalSeconds: 3,
+    });
+  }
+
+  if (config.database.kind === "properties") {
+    const { host, port, db, username, password, ssl, cloudCredentials } =
+      config.database.connection;
+
+    return new pgBoss({
+      host,
+      port,
+      database: db,
+      user: username,
+      password: cloudCredentials
+        ? createDatabasePasswordProvider(getDatabaseCloudCredentialsToken)
+        : password,
+      ...(ssl && {
+        ssl: {
+          rejectUnauthorized: true,
+        },
+      }),
+      migrate: true,
+      monitorStateIntervalSeconds: 3,
+    });
+  }
+
+  return null;
+};
 
 export const setupWorkloads = async () => {
   logger = getLogger().child({ module: "workloads" });
 
   logger.info("Setting up");
 
-  const config = getServiceConfig();
+  const boss = createBoss(getServiceConfig());
 
-  let currentAccessToken: AccessToken | undefined = undefined;
-
-  async function initPgBoss(
-    initialize: boolean = true,
-  ): Promise<pgBoss | null> {
-    if (config.database.kind === "connection_string") {
-      const {
-        database: {
-          connection: { connectionString },
-        },
-      } = config;
-
-      const boss = new pgBoss({
-        connectionString,
-        migrate: true,
-        monitorStateIntervalSeconds: 3,
-      });
-
-      await boss.start();
-
-      if (initialize) {
-        await boss.clearStorage();
-
-        await initRemoveImageBackgroundQueue(boss);
-        await initNegateImageQueue(boss);
-        await initFlipImageQueue(boss);
-        await initGrayscaleImageQueue(boss);
-        await initGenerateImagesQueue(boss);
-        await initEditImageQueue(boss);
-        await initDeleteImageQueue(boss);
-        await initDeleteVideoQueue(boss);
-        await initDeleteTemplateQueue(boss);
-        await initExportPageToImageQueue(boss);
-        await initExportRoomToPdfQueue(boss);
-        await initExportFramesToPdfQueue(boss);
-        await initGeneratePresentationModeImagesQueue(boss);
-        await initEditFallbackImageQueue(boss);
-        await initRoomRetentionQueue(boss);
-
-        logger.info("Module ready");
-      } else {
-        logger.info("Module re-initialized");
-      }
-
-      return boss;
-    }
-
-    if (config.database.kind === "properties") {
-      const {
-        database: {
-          connection: { host, port, db, username, password, ssl },
-        },
-      } = config;
-
-      let finalPassword = password;
-
-      if (config.database.connection.cloudCredentials) {
-        currentAccessToken = await getDatabaseCloudCredentialsToken();
-        finalPassword = currentAccessToken.token;
-      }
-
-      const boss = new pgBoss({
-        host,
-        port,
-        database: db,
-        user: username,
-        password: finalPassword,
-        ...(ssl && {
-          ssl: {
-            rejectUnauthorized: true,
-          },
-        }),
-        migrate: true,
-        monitorStateIntervalSeconds: 3,
-      });
-
-      if (initialize) {
-        await boss.start();
-        await boss.clearStorage();
-
-        await initRemoveImageBackgroundQueue(boss);
-        await initNegateImageQueue(boss);
-        await initFlipImageQueue(boss);
-        await initGrayscaleImageQueue(boss);
-        await initGenerateImagesQueue(boss);
-        await initEditImageQueue(boss);
-        await initDeleteImageQueue(boss);
-        await initDeleteVideoQueue(boss);
-        await initDeleteTemplateQueue(boss);
-        await initExportPageToImageQueue(boss);
-        await initExportRoomToPdfQueue(boss);
-        await initExportFramesToPdfQueue(boss);
-        await initGeneratePresentationModeImagesQueue(boss);
-        await initEditFallbackImageQueue(boss);
-        await initRoomRetentionQueue(boss);
-
-        logger.info("Module ready");
-      } else {
-        logger.info("Module re-initialized");
-      }
-
-      return boss;
-    }
-
-    return null;
-  }
-
-  function tokenRenewalInterval() {
-    setInterval(async () => {
-      if (!activeBoss) {
-        logger.info("Not active...");
-        return;
-      }
-
-      if (
-        currentAccessToken?.expiresOnTimestamp &&
-        Date.now() >
-          currentAccessToken?.expiresOnTimestamp - RENEW_TOKEN_THRESHOLD
-      ) {
-        logger.info("Renewing access token");
-
-        standbyBoss = await initPgBoss(false);
-
-        if (!standbyBoss) {
-          throw new Error("Database settings not defined on workloads module");
-        }
-
-        const old = activeBoss;
-        activeBoss = standbyBoss;
-        standbyBoss = null;
-
-        setTimeout(() => {
-          old.stop().catch(console.error);
-        }, CLOSE_STANDBY_BOSS_DELAY);
-      }
-    }, RENEW_TOKEN_CHECK_INTERVAL);
-
-    logger.info("Token renewal interval started");
-  }
-
-  activeBoss = await initPgBoss();
-
-  if (!activeBoss) {
+  if (!boss) {
     throw new Error("Database settings not defined on workloads module");
   }
 
-  tokenRenewalInterval();
+  await boss.start();
+  await initQueues(boss);
 
-  return activeBoss;
+  activeBoss = boss;
+
+  logger.info("Module ready");
+
+  return boss;
 };
 
 const initRemoveImageBackgroundQueue = async (boss: PgBoss) => {
@@ -318,11 +234,11 @@ const initRoomRetentionQueue = async (boss: PgBoss) => {
 };
 
 export const getWorkloadsInstance = () => {
-  if (!activeBoss && !standbyBoss) {
+  if (!activeBoss) {
     throw new Error("Workloads module not initialized");
   }
 
-  return standbyBoss ?? activeBoss;
+  return activeBoss;
 };
 
 export function getJobHandler<P>(jobName: JobHandler): P {
