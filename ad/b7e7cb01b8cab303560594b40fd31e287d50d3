@@ -1,0 +1,29 @@
+code/package-lock.json
+  s_59f0ae7dca768d::t_e891af1e96f891 85,5549-5551,5556-5558,5562-5564,5596,5629-5635,5705,5712,5752,5761-5763,5768-5779
+code/package.json
+  s_59f0ae7dca768d::t_5dfe60489bf4c5 39,166
+openspec/changes/archive/2026-12-03-align-express-types/.openspec.yaml
+  s_59f0ae7dca768d::t_f93936e60a40e0 1-3
+openspec/changes/archive/2026-12-03-align-express-types/design.md
+  s_59f0ae7dca768d::t_5182fcbd6e0aac 1-26
+openspec/changes/archive/2026-12-03-align-express-types/proposal.md
+  s_59f0ae7dca768d::t_5229af81da64e4 1-30
+openspec/changes/archive/2026-12-03-align-express-types/tasks.md
+  s_59f0ae7dca768d::t_728b6b61531909 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "adb7e7cb01b8cab303560594b40fd31e287d50d3",
+  "prompts": {},
+  "sessions": {
+    "s_59f0ae7dca768d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc91e724fffelPESdog9WaDhvn",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Jesús Manuel Piñeiro Cid <jesusmpc@inditex.com>"
+    }
+  }
+}
