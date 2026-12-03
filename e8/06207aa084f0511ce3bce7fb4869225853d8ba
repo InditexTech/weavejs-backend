@@ -1,0 +1,21 @@
+openspec/specs/room-retention-workflow/spec.md
+  s_9e72b4670006a3::t_10b75e4a714344 1-22
+openspec/specs/workloads-database-credentials/spec.md
+  s_9e72b4670006a3::t_1277a4f31016f1 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e806207aa084f0511ce3bce7fb4869225853d8ba",
+  "prompts": {},
+  "sessions": {
+    "s_9e72b4670006a3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc91ece3effe5Qf1RiCpvoEX4O",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Jesús Manuel Piñeiro Cid <jesusmpc@inditex.com>"
+    }
+  }
+}
