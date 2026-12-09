@@ -4,7 +4,7 @@
 
 import { Pool, type PoolClient, type PoolConfig } from "pg";
 import { AbortRun } from "./errors.js";
-import { KNOWN_ROOM_TABLES } from "./tables.js";
+import { KNOWN_ROOM_TABLES, RETAINED_ROOM_TABLES } from "./tables.js";
 
 type Env = Record<string, string | undefined>;
 
@@ -59,7 +59,9 @@ export const assertKnownRoomTables = async (db: Queryable): Promise<void> => {
 
   const unknown = rows
     .map((row) => row.table_name)
-    .filter((name) => !KNOWN_ROOM_TABLES.has(name));
+    .filter(
+      (name) => !KNOWN_ROOM_TABLES.has(name) && !RETAINED_ROOM_TABLES.has(name),
+    );
 
   if (unknown.length > 0) {
     throw new AbortRun(

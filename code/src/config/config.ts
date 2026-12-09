@@ -6,6 +6,7 @@ import { z } from "zod";
 import { randomUUID } from "crypto";
 import { ServiceConfig } from "../types.js";
 import { DEFAULT_PORT } from "../constants.js";
+import { parseNoticeConfig } from "./notice.js";
 
 // Secret used by the export worker and the in-app AI agents to authenticate
 // internal requests. Rotates on every server restart unless INTERNAL_SERVICE_TOKEN
@@ -384,5 +385,6 @@ export function getServiceConfig(): ServiceConfig {
     ...serviceConfigSchema.parse(serviceConfig),
     internalToken: INTERNAL_SERVICE_TOKEN,
     retentionTriggerToken: RETENTION_TRIGGER_TOKEN,
+    notice: parseNoticeConfig(process.env),
   };
 }

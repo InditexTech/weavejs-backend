@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Op, Sequelize } from "sequelize";
+import { Op, Sequelize, Transaction } from "sequelize";
 import { RoomUserModel } from "../models/room-user.js";
 import {
   RoomAttributes,
@@ -151,8 +151,9 @@ export const getRoom = async ({
 
 export const createRoom = async (
   roomData: RoomAttributes,
+  { transaction }: { transaction?: Transaction } = {},
 ): Promise<RoomModel> => {
-  const newRoom = await RoomModel.create(roomData);
+  const newRoom = await RoomModel.create(roomData, { transaction });
 
   return newRoom;
 };
