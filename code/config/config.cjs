@@ -1,5 +1,15 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
+
+// ENV_FILE selects another env file (for example .env.dev or .env.pro) so a
+// migration can target that environment without editing .env.
+const envFile = process.env.ENV_FILE;
+if (envFile && !fs.existsSync(path.resolve(envFile))) {
+  throw new Error(`ENV_FILE points to a file that does not exist: ${envFile}`);
+}
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+require('dotenv').config(envFile ? { path: path.resolve(envFile) } : undefined);
 
 // Printed on stderr so it is clear which database a migration command targets.
 // Never print the password.

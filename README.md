@@ -108,6 +108,7 @@ You can locally launch the backend showcase by:
 
 - Start PostgreSQL with the provided compose file: `docker compose -f code/docker-compose.yml up -d db`
 - Run database migrations (from `/code`): `cd code && npm run db:migrate:dev`
+  - To target another environment without editing `.env`, use `npm run db:migrate:status:dev-env` and `npm run db:migrate:dev-env` (loads `code/.env.dev`), or the `:pro-env` variants (loads `code/.env.pro`). The `:local` variants (`db:migrate:local`, `db:migrate:status:local`) load `code/.env` explicitly. Check the `Target database:` line before confirming a migration.
 - Run the backend (from `/code`): `cd code && npm run dev`
 
 You'll need access to a:
