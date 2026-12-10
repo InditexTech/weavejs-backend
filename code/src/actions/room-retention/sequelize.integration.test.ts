@@ -29,6 +29,10 @@ const DAY = 24 * 60 * 60 * 1000;
 const now = new Date();
 const daysAgo = (days: number) => new Date(now.getTime() - days * DAY);
 
+// A table keyed by roomId that retention does not know about, standing in for
+// evidence tables that must survive the deletion of their room.
+const retainedFixture = `weavejs_retained_fixture_${prefix.replace("-", "")}`;
+
 let sequelize: Sequelize;
 let db: TransactionalPool;
 
@@ -91,12 +95,8 @@ before(async () => {
 
 after(async () => {
   if (!url) return;
-  for (const table of [
-    "weavejs_notice_acceptance",
-    "weavejs_image",
-    "weavejs_task",
-    "weavejs_room",
-  ]) {
+  await run(`DROP TABLE IF EXISTS ${retainedFixture}`);
+  for (const table of ["weavejs_image", "weavejs_task", "weavejs_room"]) {
     await run(`DELETE FROM ${table} WHERE "roomId" LIKE $1`, [`${prefix}%`]);
   }
   await sequelize.close();
@@ -135,26 +135,33 @@ test(
 );
 
 test(
-  "deleting a room keeps its notice acceptance records",
+  "deleting a room keeps the rows of a table that has no foreign key to it",
   { skip },
   async () => {
+    await run(
+      `CREATE TABLE IF NOT EXISTS ${retainedFixture} (id text PRIMARY KEY, "roomId" text NOT NULL)`,
+    );
     await insertRoom("accepted", daysAgo(10));
     await insertContent("accepted");
-    await run(
-      `INSERT INTO weavejs_notice_acceptance (id, "userId", "roomId", action, "noticeVersion")
-       VALUES ($1, $2, $3, 'create', 'v1')`,
-      [id("accepted-record"), id("accepted-owner"), id("accepted")],
-    );
+    await run(`INSERT INTO ${retainedFixture} (id, "roomId") VALUES ($1, $2)`, [
+      id("accepted-record"),
+      id("accepted"),
+    ]);
 
-    const result = await deleteRoom(db, id("accepted"), retentionCutoff(now));
+    try {
+      const result = await deleteRoom(db, id("accepted"), retentionCutoff(now));
 
-    assert.equal(result, "deleted");
-    assert.equal(await rowsReferencing("accepted"), 0);
-    const { rows } = await db.query<{ total: number }>(
-      `SELECT count(*)::int AS total FROM weavejs_notice_acceptance WHERE "roomId" = $1`,
-      [id("accepted")],
-    );
-    assert.equal(rows[0]!.total, 1);
+      assert.equal(result, "deleted");
+      assert.equal(await rowsReferencing("accepted"), 0);
+      const { rows } = await db.query<{ total: number }>(
+        `SELECT count(*)::int AS total FROM ${retainedFixture} WHERE "roomId" = $1`,
+        [id("accepted")],
+      );
+      assert.equal(rows[0]!.total, 1);
+    } finally {
+      // The schema guard of the other tests aborts on unknown roomId tables.
+      await run(`DROP TABLE IF EXISTS ${retainedFixture}`);
+    }
   },
 );
 

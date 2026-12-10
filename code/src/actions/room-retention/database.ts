@@ -50,7 +50,10 @@ export const createPool = (env: Env): Pool => new Pool(buildPoolConfig(env));
 
 // Fails closed when the schema has a table keyed by roomId that the delete
 // order does not know about, so a new table can never be left behind silently.
-export const assertKnownRoomTables = async (db: Queryable): Promise<void> => {
+export const assertKnownRoomTables = async (
+  db: Queryable,
+  retainedTables: ReadonlySet<string> = RETAINED_ROOM_TABLES,
+): Promise<void> => {
   const { rows } = await db.query<{ table_name: string }>(
     `SELECT DISTINCT table_name
        FROM information_schema.columns
@@ -60,7 +63,7 @@ export const assertKnownRoomTables = async (db: Queryable): Promise<void> => {
   const unknown = rows
     .map((row) => row.table_name)
     .filter(
-      (name) => !KNOWN_ROOM_TABLES.has(name) && !RETAINED_ROOM_TABLES.has(name),
+      (name) => !KNOWN_ROOM_TABLES.has(name) && !retainedTables.has(name),
     );
 
   if (unknown.length > 0) {
