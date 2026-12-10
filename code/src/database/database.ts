@@ -20,6 +20,7 @@ import { definePageModel } from "./models/page.js";
 import { defineRoomModel } from "./models/room.js";
 import { defineRoomUserModel } from "./models/room-user.js";
 import { defineRoomAccessModel } from "./models/room-access.js";
+import { defineNoticeAcceptanceModel } from "./models/notice-acceptance.js";
 
 let logger = null as unknown as ReturnType<typeof getLogger>;
 let activeSequelize: Sequelize | null = null;
@@ -77,6 +78,7 @@ export const setupDatabase = async () => {
         await defineRoomModel(sequelize);
         await defineRoomUserModel(sequelize);
         await defineRoomAccessModel(sequelize);
+        defineNoticeAcceptanceModel(sequelize);
         await definePageModel(sequelize);
 
         if (process.env.INITIALIZE_DB === "true") {
@@ -156,6 +158,7 @@ export const setupDatabase = async () => {
         await defineRoomModel(sequelize);
         await defineRoomUserModel(sequelize);
         await defineRoomAccessModel(sequelize);
+        defineNoticeAcceptanceModel(sequelize);
         await definePageModel(sequelize);
 
         if (process.env.INITIALIZE_DB === "true") {

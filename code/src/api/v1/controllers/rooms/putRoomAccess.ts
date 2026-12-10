@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Request, Response } from "express";
+import { v4 as uuidv4 } from "uuid";
+import { getNoticeConfig } from "@/config/notice.js";
+import { createNoticeAcceptance } from "@/database/controllers/notice-acceptance.js";
+import { checkNoticeAcceptance } from "./noticeAcceptance.js";
 import { getRoom } from "@/database/controllers/room.js";
 import { getDatabaseInstance } from "@/database/database.js";
 import {
@@ -16,6 +20,14 @@ export const putRoomAccessController = () => {
     const accessId = req.params.accessId as string;
 
     const { accessCode } = req.body;
+
+    const notice = checkNoticeAcceptance(req.body, getNoticeConfig());
+    if (!notice.ok) {
+      res
+        .status(400)
+        .json({ status: "KO", code: notice.code, message: notice.message });
+      return;
+    }
 
     const roomAccessObj = await getRoomAccess({
       id: accessId,
@@ -68,15 +80,35 @@ export const putRoomAccessController = () => {
     }
 
     try {
-      await getDatabaseInstance().transaction(async () => {
-        const roomUserObj = await createRoomUser({
-          roomId: roomAccessObj.roomId,
-          userId: req.session.user.id,
-          role: "user",
-        });
+      const created = await getDatabaseInstance().transaction(
+        async (transaction) => {
+          const roomUserObj = await createRoomUser(
+            {
+              roomId: roomAccessObj.roomId,
+              userId: req.session.user.id,
+              role: "user",
+            },
+            { transaction },
+          );
 
-        res.status(200).json(roomUserObj);
-      });
+          if (notice.noticeVersion) {
+            await createNoticeAcceptance(
+              {
+                id: uuidv4(),
+                userId: req.session.user.id,
+                roomId: roomAccessObj.roomId,
+                action: "join",
+                noticeVersion: notice.noticeVersion,
+              },
+              { transaction },
+            );
+          }
+
+          return roomUserObj;
+        },
+      );
+
+      res.status(200).json(created);
     } catch (error) {
       console.error("Transaction error:", error);
       res.status(500).json({ status: "KO", message: "Error joining room" });

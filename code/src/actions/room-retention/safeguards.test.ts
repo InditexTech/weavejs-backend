@@ -116,6 +116,14 @@ test("the schema guard accepts the known tables", async () => {
   );
 });
 
+test("the schema guard accepts the tables retained after room deletion", async () => {
+  await assert.doesNotReject(
+    assertKnownRoomTables(
+      dbWithTables(["weavejs_room", "weavejs_notice_acceptance"]),
+    ),
+  );
+});
+
 test("the schema guard aborts on an unknown table with a roomId", async () => {
   await assert.rejects(
     assertKnownRoomTables(dbWithTables(["weavejs_room", "weavejs_new_table"])),

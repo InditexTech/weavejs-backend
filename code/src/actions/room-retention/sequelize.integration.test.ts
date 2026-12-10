@@ -91,7 +91,12 @@ before(async () => {
 
 after(async () => {
   if (!url) return;
-  for (const table of ["weavejs_image", "weavejs_task", "weavejs_room"]) {
+  for (const table of [
+    "weavejs_notice_acceptance",
+    "weavejs_image",
+    "weavejs_task",
+    "weavejs_room",
+  ]) {
     await run(`DELETE FROM ${table} WHERE "roomId" LIKE $1`, [`${prefix}%`]);
   }
   await sequelize.close();
@@ -126,6 +131,30 @@ test(
 
     assert.equal(result, "deleted");
     assert.equal(await rowsReferencing("full"), 0);
+  },
+);
+
+test(
+  "deleting a room keeps its notice acceptance records",
+  { skip },
+  async () => {
+    await insertRoom("accepted", daysAgo(10));
+    await insertContent("accepted");
+    await run(
+      `INSERT INTO weavejs_notice_acceptance (id, "userId", "roomId", action, "noticeVersion")
+       VALUES ($1, $2, $3, 'create', 'v1')`,
+      [id("accepted-record"), id("accepted-owner"), id("accepted")],
+    );
+
+    const result = await deleteRoom(db, id("accepted"), retentionCutoff(now));
+
+    assert.equal(result, "deleted");
+    assert.equal(await rowsReferencing("accepted"), 0);
+    const { rows } = await db.query<{ total: number }>(
+      `SELECT count(*)::int AS total FROM weavejs_notice_acceptance WHERE "roomId" = $1`,
+      [id("accepted")],
+    );
+    assert.equal(rows[0]!.total, 1);
   },
 );
 

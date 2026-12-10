@@ -13,6 +13,7 @@ import { setLogLevel } from "@azure/logger";
 import { getLogger } from "./logger/logger.js";
 import { setupApiV3Router } from "./api/v3/router.js";
 import { getServiceConfig } from "./config/config.js";
+import { getNoticeConfig } from "./config/notice.js";
 import { toNodeHandler } from "better-auth/node";
 import { getAuth } from "@/lib/auth.js";
 import { getCorsMiddleware } from "./middlewares/cors.js";
@@ -39,6 +40,9 @@ export function setupApp() {
   }
 
   const config = getServiceConfig();
+
+  // Fail at startup, only in the API process, when the notice config is invalid
+  getNoticeConfig();
 
   // Setup Middlewares
   setupHttpLoggerMiddleware(app);

@@ -34,3 +34,10 @@ export const KNOWN_ROOM_TABLES: ReadonlySet<string> = new Set([
   ...ROOM_TABLES_DELETE_ORDER,
   ...CASCADED_ROOM_TABLES,
 ]);
+
+// Tables with a roomId column whose rows must survive the deletion of the
+// room, because they are the evidence of an event that happened in it. They
+// have no foreign key to weavejs_room and are never deleted by retention.
+export const RETAINED_ROOM_TABLES: ReadonlySet<string> = new Set([
+  "weavejs_notice_acceptance",
+]);
