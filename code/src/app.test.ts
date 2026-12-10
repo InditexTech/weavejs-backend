@@ -47,7 +47,7 @@ mock.module("@/lib/auth.js", {
   namedExports: { getAuth: () => ({}) },
 });
 mock.module("better-auth/node", {
-  namedExports: { toNodeHandler: () => noop },
+  namedExports: { toNodeHandler: () => noop, fromNodeHeaders: () => ({}) },
 });
 mock.module("./logger/logger.js", {
   namedExports: {

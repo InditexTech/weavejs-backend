@@ -21,10 +21,10 @@ export const createBlobStore = (
     containerExists: (container) =>
       service.getContainerClient(container).exists(),
 
-    async *list(container): AsyncIterable<BlobInfo> {
+    async *list(container, prefix): AsyncIterable<BlobInfo> {
       for await (const blob of service
         .getContainerClient(container)
-        .listBlobsFlat()) {
+        .listBlobsFlat(prefix ? { prefix } : undefined)) {
         yield {
           name: blob.name,
           createdOn: blob.properties.createdOn,

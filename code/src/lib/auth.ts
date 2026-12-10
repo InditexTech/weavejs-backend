@@ -15,6 +15,11 @@ import {
   createPiiAdapterWrapper,
 } from "@/lib/pii/auth-adapter.js";
 import { authBeforeHook, sessionCreateBefore } from "@/lib/legal/auth-hooks.js";
+import { createAccountDeletionDeps } from "@/lib/account-deletion/deps.js";
+import {
+  createDeleteUserOptions,
+  SESSION_FRESH_AGE_SECONDS,
+} from "@/lib/account-deletion/service.js";
 
 let logger = null as unknown as ReturnType<typeof getLogger>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -72,6 +77,12 @@ export const setupAuth = async () => {
       ipAddress: {
         disableIpTracking: true,
       },
+    },
+    session: {
+      freshAge: SESSION_FRESH_AGE_SECONDS,
+    },
+    user: {
+      deleteUser: createDeleteUserOptions(createAccountDeletionDeps()),
     },
     hooks: {
       before: authBeforeHook,

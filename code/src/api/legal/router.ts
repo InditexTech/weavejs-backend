@@ -9,6 +9,8 @@ import { session } from "@/middlewares/session.js";
 import { authWithoutLegal } from "@/middlewares/auth.js";
 import { getLegalStatusController } from "./getLegalStatus.js";
 import { postLegalAcceptanceController } from "./postLegalAcceptance.js";
+import { getAccountDeletionPreviewController } from "./getAccountDeletionPreview.js";
+import { accountDeletionPreviewRateLimit } from "@/middlewares/api-rate-limit.js";
 
 export const LEGAL_BASE_PATH = "/api/legal";
 
@@ -36,6 +38,17 @@ export function setupLegalRouter(app: Express) {
     session,
     authWithoutLegal,
     postLegalAcceptanceController(),
+  );
+
+  // Reachable while a re-acceptance is pending, because deleting the account
+  // must not require accepting new documents.
+  router.get(
+    "/account-deletion/preview",
+    cors,
+    session,
+    accountDeletionPreviewRateLimit,
+    authWithoutLegal,
+    getAccountDeletionPreviewController(),
   );
 
   app.use(LEGAL_BASE_PATH, router);
