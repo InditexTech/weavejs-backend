@@ -1,6 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 
 // ENV_FILE selects another env file (for example .env.dev or .env.pro) so a
 // migration can target that environment without editing .env.
@@ -12,9 +12,9 @@ if (envFile && !fs.existsSync(path.resolve(envFile))) {
 require('dotenv').config(envFile ? { path: path.resolve(envFile) } : undefined);
 
 // Printed on stderr so it is clear which database a migration command targets.
-// Never print the password.
+// Only the database, host and port are printed, never credentials.
 console.error(
-  `Target database: ${process.env.DATABASE_NAME}@${process.env.DATABASE_HOST}:${process.env.DATABASE_PORT} (user ${process.env.DATABASE_USERNAME})`,
+  `Target database: ${process.env.DATABASE_NAME}@${process.env.DATABASE_HOST}:${process.env.DATABASE_PORT}`,
 );
 
 module.exports = {

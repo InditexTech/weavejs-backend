@@ -78,7 +78,7 @@ export const setupDatabase = async () => {
         await defineRoomModel(sequelize);
         await defineRoomUserModel(sequelize);
         await defineRoomAccessModel(sequelize);
-        await defineNoticeAcceptanceModel(sequelize);
+        defineNoticeAcceptanceModel(sequelize);
         await definePageModel(sequelize);
 
         if (process.env.INITIALIZE_DB === "true") {
@@ -158,7 +158,7 @@ export const setupDatabase = async () => {
         await defineRoomModel(sequelize);
         await defineRoomUserModel(sequelize);
         await defineRoomAccessModel(sequelize);
-        await defineNoticeAcceptanceModel(sequelize);
+        defineNoticeAcceptanceModel(sequelize);
         await definePageModel(sequelize);
 
         if (process.env.INITIALIZE_DB === "true") {

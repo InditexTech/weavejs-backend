@@ -36,7 +36,7 @@ export class NoticeAcceptanceModel
 }
 
 // Deliberately has no association to rooms or users: records outlive both.
-export const defineNoticeAcceptanceModel = async (sequelize: Sequelize) => {
+export const defineNoticeAcceptanceModel = (sequelize: Sequelize) => {
   NoticeAcceptanceModel.init(
     {
       id: {

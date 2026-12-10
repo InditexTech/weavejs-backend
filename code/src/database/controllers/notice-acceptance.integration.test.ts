@@ -22,7 +22,7 @@ let sequelize: Sequelize;
 before(async () => {
   if (!url) return;
   sequelize = new Sequelize(url, { logging: false });
-  await defineNoticeAcceptanceModel(sequelize);
+  defineNoticeAcceptanceModel(sequelize);
 });
 
 after(async () => {

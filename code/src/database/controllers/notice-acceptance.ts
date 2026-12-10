@@ -13,5 +13,7 @@ export const createNoticeAcceptance = async (
   data: NoticeAcceptanceCreationAttributes,
   { transaction }: { transaction?: Transaction } = {},
 ): Promise<NoticeAcceptanceAttributes> => {
-  return NoticeAcceptanceModel.create(data, { transaction });
+  const notice = await NoticeAcceptanceModel.create(data, { transaction });
+
+  return notice;
 };
