@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `POST /rooms/:roomId/pages` now generates the `pageId` on the server and ignores any `pageId` in the request body. Clients must use the `pageId` returned in the response. **Release the frontend change (use the response `pageId`) before, or together with, this backend change.**
 - Page-scoped routes (`connect`, room state, threads, thread answers) now use a `:pageId` path parameter with unchanged URLs, and deny archived pages.
 
+### Fixed
+
+- The `20260519142300-feature-image-templates` migration now skips columns that already exist, so `db:migrate` no longer fails on databases where `weavejs_template.kind` or `imageSlots` were added without the migration being recorded.
+
 ### Removed
 
 - **BREAKING**: `GET /{hub}/rooms/:roomId/simulate-ws-error` (state-changing debug route).
