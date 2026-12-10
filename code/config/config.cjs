@@ -1,6 +1,12 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 require('dotenv').config();
 
+// Printed on stderr so it is clear which database a migration command targets.
+// Never print the password.
+console.error(
+  `Target database: ${process.env.DATABASE_NAME}@${process.env.DATABASE_HOST}:${process.env.DATABASE_PORT} (user ${process.env.DATABASE_USERNAME})`,
+);
+
 module.exports = {
   development: {
     username: process.env.DATABASE_USERNAME,
