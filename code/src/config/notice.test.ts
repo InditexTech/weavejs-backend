@@ -4,7 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseNoticeConfig } from "./notice.ts";
+import { getNoticeConfig, parseNoticeConfig } from "./notice.ts";
 
 test("enforcement is on when the variable is unset", () => {
   const config = parseNoticeConfig({ NOTICE_VERSIONS_ACCEPTED: "2026-01" });
@@ -45,4 +45,21 @@ test("allows an empty list when enforcement is off", () => {
   const config = parseNoticeConfig({ NOTICE_ACCEPTANCE_REQUIRED: "false" });
   assert.equal(config.required, false);
   assert.deepEqual(config.acceptedVersions, []);
+});
+
+test("getNoticeConfig fails on an invalid environment and does not cache the failure", () => {
+  const saved = { ...process.env };
+  try {
+    delete process.env.NOTICE_ACCEPTANCE_REQUIRED;
+    delete process.env.NOTICE_VERSIONS_ACCEPTED;
+    assert.throws(() => getNoticeConfig(), /NOTICE_VERSIONS_ACCEPTED/);
+
+    process.env.NOTICE_VERSIONS_ACCEPTED = "v1";
+    assert.deepEqual(getNoticeConfig(), {
+      required: true,
+      acceptedVersions: ["v1"],
+    });
+  } finally {
+    process.env = saved;
+  }
 });

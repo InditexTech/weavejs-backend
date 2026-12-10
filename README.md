@@ -133,7 +133,7 @@ A member who joins again with a valid acknowledgement gets `200` with their exis
 
 Configuration (see `code/.env.example`):
 
-- `NOTICE_VERSIONS_ACCEPTED`: comma-separated notice versions the backend accepts. Required while enforcement is on; the service refuses to start without it.
+- `NOTICE_VERSIONS_ACCEPTED`: comma-separated notice versions the backend accepts. Required while enforcement is on; the API refuses to start without it. Workers and other processes do not read it.
 - `NOTICE_ACCEPTANCE_REQUIRED`: enforcement is on unless this is `false`, `0`, `no` or `off`. When off, missing fields are not rejected and nothing is recorded for them, but an unknown `noticeVersion` is still rejected.
 
 Rollout: deploy the backend with `NOTICE_ACCEPTANCE_REQUIRED=false`, release the frontend that sends the fields, then remove the override so enforcement is on.

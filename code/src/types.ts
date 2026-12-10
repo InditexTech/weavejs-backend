@@ -9,10 +9,6 @@ export type ServiceConfig = {
   };
   internalToken: string;
   retentionTriggerToken: string;
-  notice: {
-    required: boolean;
-    acceptedVersions: string[];
-  };
   pubsub: {
     endpoint: string;
     key?: string;

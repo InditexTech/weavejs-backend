@@ -28,7 +28,7 @@ Create and join are two controllers in `code/src/api/v1/controllers/rooms/`: `po
 
 **Unknown version is rejected even with enforcement off.** With the flag off, absent fields are tolerated, but a present-and-wrong version is a client bug and storing it would make records untrustworthy. When the flag is off and the version is valid but the boolean is absent/false, no record is written.
 
-**Config**: `NOTICE_ACCEPTANCE_REQUIRED` parsed so only explicit `false`/`0`/`no`/`off` (case-insensitive) disables it; unset or anything else means on. `NOTICE_VERSIONS_ACCEPTED` split on commas, trimmed, empties dropped. Startup fails when enforcement is on and the list is empty. Exposed as `notice.required` and `notice.acceptedVersions` on the service config.
+**Config**: `NOTICE_ACCEPTANCE_REQUIRED` parsed so only explicit `false`/`0`/`no`/`off` (case-insensitive) disables it; unset or anything else means on. `NOTICE_VERSIONS_ACCEPTED` split on commas, trimmed, empties dropped. Startup fails when enforcement is on and the list is empty. Read through a memoized `getNoticeConfig()`, which `setupApp()` calls once so the API fails at startup. It is deliberately not part of `getServiceConfig()`, which workload jobs and the Mastra studio also call.
 
 **Database controller** `createNoticeAcceptance` in `code/src/database/controllers/notice-acceptance.ts`, with a model in `models/notice-acceptance.ts` registered in both `defineXModel` lists in `database.ts`.
 
