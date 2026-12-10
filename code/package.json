@@ -48,6 +48,7 @@
     "postinstall": "npm run copy:assets && npm run apply:patches",
     "pii:backfill": "tsx --env-file=.env src/actions/pii-backfill/action.ts",
     "retention:run": "tsx src/actions/room-retention/action.ts",
+    "wipe:all": "tsx src/actions/wipe-all/action.ts",
     "prepare": "cd ../ && node code/.husky/install.mjs",
     "publish:snapshot": "nx run-many -t publish:snapshot -- --verbose --tag next --registry $NPM_PUBLISHING_REGISTRY --unsafe-perm",
     "start": "node --env-file=.env dist/server.js",
