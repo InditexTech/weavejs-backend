@@ -2,42 +2,41 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Sequelize, Model, DataTypes } from "sequelize";
+import { DataTypes, Model, Optional, Sequelize } from "sequelize";
 
-export type NoticeAcceptanceAction = "create" | "join";
+export type LegalAcceptanceAction = "accept" | "reaccept";
 
-export type NoticeAcceptanceAttributes = {
+export type LegalAcceptanceAttributes = {
   id: string;
   userId: string;
-  roomId: string;
-  action: NoticeAcceptanceAction;
-  noticeVersion: string;
+  documentSlug: string;
+  documentVersion: string;
+  action: LegalAcceptanceAction;
   acceptedAt: Date;
 };
 
-export type NoticeAcceptanceCreationAttributes = Omit<
-  NoticeAcceptanceAttributes,
+export type LegalAcceptanceCreationAttributes = Optional<
+  LegalAcceptanceAttributes,
   "acceptedAt"
-> &
-  Partial<Pick<NoticeAcceptanceAttributes, "acceptedAt">>;
+>;
 
-export class NoticeAcceptanceModel
-  extends Model<NoticeAcceptanceAttributes, NoticeAcceptanceCreationAttributes>
-  implements NoticeAcceptanceAttributes
+export class LegalAcceptanceModel
+  extends Model<LegalAcceptanceAttributes, LegalAcceptanceCreationAttributes>
+  implements LegalAcceptanceAttributes
 {
   declare id: string;
   declare userId: string;
-  declare roomId: string;
-  declare action: NoticeAcceptanceAction;
-  declare noticeVersion: string;
+  declare documentSlug: string;
+  declare documentVersion: string;
+  declare action: LegalAcceptanceAction;
   declare acceptedAt: Date;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
 }
 
-// Deliberately has no association to rooms or users: records outlive both.
-export const defineNoticeAcceptanceModel = (sequelize: Sequelize) => {
-  NoticeAcceptanceModel.init(
+// Deliberately has no association to users: records outlive the account.
+export const defineLegalAcceptanceModel = (sequelize: Sequelize) => {
+  LegalAcceptanceModel.init(
     {
       id: {
         type: DataTypes.STRING,
@@ -48,15 +47,15 @@ export const defineNoticeAcceptanceModel = (sequelize: Sequelize) => {
         type: DataTypes.STRING,
         allowNull: false,
       },
-      roomId: {
+      documentSlug: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      documentVersion: {
         type: DataTypes.STRING,
         allowNull: false,
       },
       action: {
-        type: DataTypes.STRING,
-        allowNull: false,
-      },
-      noticeVersion: {
         type: DataTypes.STRING,
         allowNull: false,
       },
@@ -67,7 +66,7 @@ export const defineNoticeAcceptanceModel = (sequelize: Sequelize) => {
       },
     },
     {
-      tableName: "weavejs_notice_acceptance",
+      tableName: "weavejs_legal_acceptance",
       timestamps: true,
       sequelize,
     },

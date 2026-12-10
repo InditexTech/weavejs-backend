@@ -14,6 +14,7 @@ import {
   AUTH_PII_FIELDS,
   createPiiAdapterWrapper,
 } from "@/lib/pii/auth-adapter.js";
+import { authBeforeHook, sessionCreateBefore } from "@/lib/legal/auth-hooks.js";
 
 let logger = null as unknown as ReturnType<typeof getLogger>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -72,13 +73,13 @@ export const setupAuth = async () => {
         disableIpTracking: true,
       },
     },
+    hooks: {
+      before: authBeforeHook,
+    },
     databaseHooks: {
       session: {
         create: {
-          before: (session: Record<string, unknown>) =>
-            Promise.resolve({
-              data: { ...session, ipAddress: null, userAgent: null },
-            }),
+          before: sessionCreateBefore,
         },
       },
     },

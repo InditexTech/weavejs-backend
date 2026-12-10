@@ -116,30 +116,37 @@ You'll need access to a:
 - [Azure Web PubSub](https://azure.microsoft.com/es-es/products/web-pubsub) instance.
 - [Azure Blob Storage](https://azure.microsoft.com/es-es/products/storage/blobs) instance.
 
-## Personal data notice acceptance
+## Terms and Privacy Policy acceptance
 
-Creating and joining a room require the user to accept the personal data notice. The client sends the acknowledgement in the request body of both endpoints:
+Users accept the Terms and the Privacy Policy when they sign in with a social provider. The client calls `signIn.social({ provider, additionalData: { accepted: [{ slug, version }] } })` with one entry for each of `legal-notice` and `privacy-policy`, at the current version. The backend validates the list before the provider redirect and, when the session is created, stores one record per document (user, document slug, version, `accept`, timestamp) in `weavejs_legal_acceptance`. The records are kept indefinitely, have no foreign key to the user and hold no IP, user agent or device data.
 
-| Endpoint | Extra body fields |
+`POST /api/auth/sign-in/social` answers `400` (`code`, `message`) when:
+
+- the acceptance is missing or incomplete (`LEGAL_ACCEPTANCE_MISSING`) or malformed (`LEGAL_ACCEPTANCE_INVALID`),
+- a slug is unknown (`LEGAL_DOCUMENT_UNKNOWN`) or a version is not the current one (`LEGAL_VERSION_NOT_CURRENT`),
+- the body carries an `idToken` (`LEGAL_ID_TOKEN_NOT_SUPPORTED`).
+
+When a new version of a document is published, only versions marked `material` force re-acceptance. While a re-acceptance is pending, every route that needs a session answers `403` with `{ "code": "LEGAL_REACCEPTANCE_REQUIRED", "pending": [{ "slug", "version" }] }`. Two endpoints stay available (they sit next to `/api/auth`, not under `/api/v1`):
+
+| Endpoint | Behavior |
 | --- | --- |
-| `POST /api/v1/rooms` | `acceptedPersonalDataNotice: true`, `noticeVersion: "<version>"` |
-| `PUT /api/v1/rooms/access-link/:accessId` | `acceptedPersonalDataNotice: true`, `noticeVersion: "<version>"` |
+| `GET /api/legal/acceptance/status` | `200 { "upToDate": boolean, "pending": [{ "slug", "version" }] }` |
+| `POST /api/legal/acceptance` | Body `{ "accepted": [{ "slug", "version" }] }` with every pending slug at its current version. Stores `reaccept` records and answers `200` with the same body as the status endpoint. `400` for missing, unknown or outdated entries. |
 
-The request is rejected with `400` (`{ "status": "KO", "code": ..., "message": ... }`) when:
-
-- `acceptedPersonalDataNotice` is missing or not `true`, or `noticeVersion` is missing (`code: "NOTICE_NOT_ACCEPTED"`).
-- `noticeVersion` is not one of the versions the backend accepts (`code: "NOTICE_VERSION_NOT_ACCEPTED"`).
-
-A member who joins again with a valid acknowledgement gets `200` with their existing membership and no new record. Each create or join that adds a room or a member stores one acceptance record (user, room, action, notice version, timestamp) in `weavejs_notice_acceptance`. Records are never deleted, not even when the room is.
+Connections that are already open (Web PubSub sockets, MCP sessions) are not closed when a document becomes pending; their next HTTP request is answered with the `403`.
 
 Configuration (see `code/.env.example`):
 
-- `NOTICE_VERSIONS_ACCEPTED`: comma-separated notice versions the backend accepts. Required while enforcement is on; the API refuses to start without it. Workers and other processes do not read it.
-- `NOTICE_ACCEPTANCE_REQUIRED`: enforcement is on unless this is `false`, `0`, `no` or `off`. When off, missing fields are not rejected and nothing is recorded for them, but an unknown `noticeVersion` is still rejected.
+- `LEGAL_DOCUMENTS`: JSON keyed by slug (`legal-notice`, `privacy-policy`). Each slug lists its versions oldest first, the last one being the current one, as `{ "version": "...", "material": true|false }`. Required while enforcement is on; the API refuses to start without a valid value. Workers and other processes do not read it. Keep it in sync with the `version` and `material` front matter of the frontend documents.
+- `LEGAL_ACCEPTANCE_REQUIRED`: enforcement is on unless this is `false`, `0`, `no` or `off`. While it is on the API also needs the database layer (`features.threads`) and refuses to start without it.
 
-Rollout: deploy the backend with `NOTICE_ACCEPTANCE_REQUIRED=false`, release the frontend that sends the fields, then remove the override so enforcement is on.
+Rollout:
 
-<!-- LICENSE -->
+1. Back up `weavejs_notice_acceptance` in every environment, then run the migrations (they create `weavejs_legal_acceptance` and drop `weavejs_notice_acceptance`). The old per-room acceptance is gone: room endpoints ignore `acceptedPersonalDataNotice` and `noticeVersion`, so existing frontends keep working.
+2. Deploy the backend with `LEGAL_DOCUMENTS` set and `LEGAL_ACCEPTANCE_REQUIRED=false` (or `features.threads` on). Remove `NOTICE_ACCEPTANCE_REQUIRED` and `NOTICE_VERSIONS_ACCEPTED` from every environment.
+3. Release the frontend with the sign-in checkbox and the re-accept flow (`403 LEGAL_REACCEPTANCE_REQUIRED` and the sign-in error codes).
+4. Remove the override so enforcement is on. Every existing user has no record and must accept once.
+5. To roll back enforcement, set `LEGAL_ACCEPTANCE_REQUIRED=false`.
 
 ## License
 

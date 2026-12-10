@@ -12,8 +12,9 @@ import { setupHealthChecksRouter } from "./api/health-checks/router.js";
 import { setLogLevel } from "@azure/logger";
 import { getLogger } from "./logger/logger.js";
 import { setupApiV3Router } from "./api/v3/router.js";
+import { setupLegalRouter } from "./api/legal/router.js";
 import { getServiceConfig } from "./config/config.js";
-import { getNoticeConfig } from "./config/notice.js";
+import { assertLegalStartup, getLegalConfig } from "./lib/legal/config.js";
 import { toNodeHandler } from "better-auth/node";
 import { getAuth } from "@/lib/auth.js";
 import { getCorsMiddleware } from "./middlewares/cors.js";
@@ -41,8 +42,8 @@ export function setupApp() {
 
   const config = getServiceConfig();
 
-  // Fail at startup, only in the API process, when the notice config is invalid
-  getNoticeConfig();
+  // Fail at startup, only in the API process, when the legal config is invalid
+  assertLegalStartup(getLegalConfig(), config.features.threads);
 
   // Setup Middlewares
   setupHttpLoggerMiddleware(app);
@@ -58,11 +59,12 @@ export function setupApp() {
 
   // Reject mutating browser requests from origins outside the allowlist
   app.use(
-    ["/api/v1", "/api/v2", "/api/v3"],
+    ["/api/v1", "/api/v2", "/api/v3", "/api/legal"],
     getOriginGuardMiddleware(config.cors.allowedOrigins),
   );
 
   // Setup Routers
+  setupLegalRouter(app);
   setupApiV1Router(app);
   setupApiV2Router(app);
   if (config.features.workloads) {
