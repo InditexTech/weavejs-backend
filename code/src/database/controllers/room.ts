@@ -182,3 +182,25 @@ export const deleteRoom = async ({
 
   return affected;
 };
+
+export const listOwnedRooms = async (
+  userId: string,
+): Promise<{ roomId: string; name: string }[]> => {
+  const rooms = await RoomModel.findAll({
+    include: [
+      {
+        model: RoomUserModel,
+        required: true,
+        attributes: [],
+        where: { userId, role: "owner" },
+      },
+    ],
+    attributes: ["roomId", "name"],
+    order: [
+      ["createdAt", "ASC"],
+      ["roomId", "ASC"],
+    ],
+  });
+
+  return rooms.map((room) => ({ roomId: room.roomId, name: room.name }));
+};

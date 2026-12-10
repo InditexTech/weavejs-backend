@@ -9,11 +9,16 @@ import { LEGAL_ERROR_CODES, validateAccepted } from "./validation.js";
 
 export const SIGN_IN_SOCIAL_PATH = "/sign-in/social";
 
+// Re-authentication to delete the account. It is the only sign-in that does
+// not carry the documents, because deleting must work while a re-acceptance is
+// pending. It is carried to the callback as server-trusted context.
+export const DELETE_ACCOUNT_INTENT = "delete-account";
+
 export type LegalSignInContext = {
   path?: string;
   body?: {
     idToken?: unknown;
-    additionalData?: { accepted?: unknown } | null;
+    additionalData?: { accepted?: unknown; intent?: unknown } | null;
   } | null;
 };
 
@@ -50,6 +55,15 @@ export const legalSignInBefore = async (
       code: LEGAL_ERROR_CODES.idTokenNotSupported,
       message: "Sign-in with an identity token is not supported",
     });
+  }
+
+  const additionalData = ctx.body?.additionalData;
+  if (
+    additionalData?.intent === DELETE_ACCOUNT_INTENT &&
+    (additionalData.accepted === undefined || additionalData.accepted === null)
+  ) {
+    await deps.addServerContext({ legalIntent: DELETE_ACCOUNT_INTENT });
+    return;
   }
 
   const result = validateAccepted(

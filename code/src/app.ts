@@ -19,6 +19,8 @@ import { toNodeHandler } from "better-auth/node";
 import { getAuth } from "@/lib/auth.js";
 import { getCorsMiddleware } from "./middlewares/cors.js";
 import { getOriginGuardMiddleware } from "./middlewares/origin-guard.js";
+import { session } from "./middlewares/session.js";
+import { accountDeletionRateLimit } from "./middlewares/api-rate-limit.js";
 
 setLogLevel("verbose");
 
@@ -55,6 +57,14 @@ export function setupApp() {
   // Setup Auth / Authz
   const cors = getCorsMiddleware("/api/auth/*");
   const auth = getAuth();
+  // Limits account deletion per user: the session is resolved first because
+  // the better-auth handler below runs before the session middleware
+  app.post(
+    "/api/auth/delete-user",
+    cors,
+    session,
+    accountDeletionRateLimit,
+  );
   app.all("/api/auth/*", cors, toNodeHandler(auth));
 
   // Reject mutating browser requests from origins outside the allowlist

@@ -78,3 +78,17 @@ export const retentionRateLimit = createApiRateLimit({
   max: 120,
   message: "Too many retention requests. Please try again later.",
 });
+
+// Account deletion is irreversible and starts an expensive erasure, so it is
+// limited per user (per address without a session) to a few attempts.
+export const accountDeletionRateLimit = createApiRateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: "Too many account deletion requests. Please try again later.",
+});
+
+export const accountDeletionPreviewRateLimit = createApiRateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: "Too many account deletion preview requests. Please try again later.",
+});

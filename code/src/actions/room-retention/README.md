@@ -99,6 +99,16 @@ InditexTech/weavejs-frontend#235 is done), or from
 Blob names that are not rooms any more (legacy rooms) are kept when their name
 is in `RETENTION_PROTECTED_ROOMS`.
 
+## Reuse by account deletion
+
+`deleteRoomWithin(client, roomId, cutoff?)` in `deleteRoom.ts` holds the delete
+order and runs inside a transaction the caller opened, without committing.
+`deleteRoom` wraps it in its own transaction for the scheduled run. The
+`cutoff` is optional: without it the age check is skipped, which is how account
+deletion removes the rooms an owner has, whatever their age. A room locked by
+another process returns `skipped`; the caller decides what that means (the
+scheduled run retries next time, account deletion fails and rolls back).
+
 ## What a run does
 
 1. Aborts if a table with a `roomId` column is not in the delete list

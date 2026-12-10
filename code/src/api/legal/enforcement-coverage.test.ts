@@ -64,6 +64,7 @@ test("only the legal router uses the auth variant that skips the legal check", (
   assert.deepEqual(importers, []);
 
   const legal = read("./router.ts");
-  assert.equal(legal.match(/authWithoutLegal,/g)?.length, 2);
+  // status, re-acceptance and the account deletion preview
+  assert.equal(legal.match(/authWithoutLegal,/g)?.length, 3);
   assert.ok(!/\bauth,/.test(legal.replace(/authWithoutLegal,/g, "")));
 });

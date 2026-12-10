@@ -126,11 +126,14 @@ Users accept the Terms and the Privacy Policy when they sign in with a social pr
 - a slug is unknown (`LEGAL_DOCUMENT_UNKNOWN`) or a version is not the current one (`LEGAL_VERSION_NOT_CURRENT`),
 - the body carries an `idToken` (`LEGAL_ID_TOKEN_NOT_SUPPORTED`).
 
-When a new version of a document is published, only versions marked `material` force re-acceptance. While a re-acceptance is pending, every route that needs a session answers `403` with `{ "code": "LEGAL_REACCEPTANCE_REQUIRED", "pending": [{ "slug", "version" }] }`. Two endpoints stay available (they sit next to `/api/auth`, not under `/api/v1`):
+The only sign-in that does not carry the documents is the re-authentication to delete the account: the client sends `additionalData: { intent: "delete-account" }` and no `accepted` (see [Account and data deletion](#account-and-data-deletion)). The backend lets it through only for a user that already has at least one acceptance record, and writes no record for it.
+
+When a new version of a document is published, only versions marked `material` force re-acceptance. While a re-acceptance is pending, every route that needs a session answers `403` with `{ "code": "LEGAL_REACCEPTANCE_REQUIRED", "pending": [{ "slug", "version" }] }`. The endpoints below stay available, as do account deletion (`POST /api/auth/delete-user`) and sign-out (they sit next to `/api/auth`, not under `/api/v1`):
 
 | Endpoint | Behavior |
 | --- | --- |
 | `GET /api/legal/acceptance/status` | `200 { "upToDate": boolean, "pending": [{ "slug", "version" }] }` |
+| `GET /api/legal/account-deletion/preview` | `200 { "count": number, "rooms": [{ "roomId", "name" }] }`: the rooms the user owns, archived ones included. See [Account and data deletion](#account-and-data-deletion). |
 | `POST /api/legal/acceptance` | Body `{ "accepted": [{ "slug", "version" }] }` with every pending slug at its current version. Stores `reaccept` records and answers `200` with the same body as the status endpoint. `400` for missing, unknown or outdated entries. |
 
 Connections that are already open (Web PubSub sockets, MCP sessions) are not closed when a document becomes pending; their next HTTP request is answered with the `403`.
@@ -147,6 +150,36 @@ Rollout:
 3. Release the frontend with the sign-in checkbox and the re-accept flow (`403 LEGAL_REACCEPTANCE_REQUIRED` and the sign-in error codes).
 4. Remove the override so enforcement is on. Every existing user has no record and must accept once.
 5. To roll back enforcement, set `LEGAL_ACCEPTANCE_REQUIRED=false`.
+
+## Account and data deletion
+
+A signed-in user can delete their account and data. The frontend shows the owned rooms from `GET /api/legal/account-deletion/preview`, asks for confirmation and calls `POST /api/auth/delete-user` (better-auth, empty JSON body).
+
+Flow and contract for the frontend:
+
+1. The session must be fresh: created at most 5 minutes ago. Otherwise the answer is `400` with `code: "SESSION_EXPIRED"` and nothing is deleted.
+2. To re-authenticate, call `signIn.social({ provider, additionalData: { intent: "delete-account" } })`: send the intent and **no** `accepted`, so a user with a pending re-acceptance does not have to accept new documents to delete the account. A user that never accepted any document gets no session this way.
+3. Call `POST /api/auth/delete-user` again. It is limited to 5 requests per user in 15 minutes (`429` beyond that). On an error the user still exists and the request can be repeated.
+
+What is erased (all of it in one database transaction, before the authentication data):
+
+- Every room where the user has the `owner` role, whatever its status or age, with its pages, memberships, access codes, tasks, images, videos, templates, threads and answers, AI chats and messages, and connections.
+- The user's membership and access rows in the rooms of other users.
+- The authentication data (`user`, `session`, `account`), removed by better-auth.
+- The blobs of the deleted rooms (images, videos, thumbnails, exports, templates and presentation images), deleted right after the commit without making the response wait. A blob that could not be deleted is removed later by the room retention blob sweep, after its grace period (`RETENTION_BLOB_GRACE_HOURS`).
+
+What stays:
+
+- Content the user wrote in rooms owned by others (threads, replies, uploads). It keeps a `userId` that no longer resolves and is shown as written by "Deleted user".
+- The legal acceptance records in `weavejs_legal_acceptance`, kept as a trace.
+- Room data that other users own and that the deleted user only joined.
+
+Notes:
+
+- If the application data was erased but the authentication data could not be deleted, the user remains with an empty account and repeating the request completes the deletion.
+- Live collaboration connections are not closed, and there is no data export.
+- The audit log has a random event id and counts only (rooms deleted, memberships removed, blobs deleted or failed), never the user id, name, email or room names.
+- Backups and logs are not erased on request. Their retention is not defined here.
 
 ## License
 

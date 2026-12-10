@@ -41,6 +41,22 @@ mock.module("@/database/controllers/legal-acceptance.js", {
       rows.filter((r) => r.userId === userId),
   },
 });
+let ownedRooms: Record<string, { roomId: string; name: string }[]> = {};
+let failOwnedRooms = false;
+
+mock.module("@/database/controllers/room.js", {
+  namedExports: {
+    listOwnedRooms: async (userId: string) => {
+      if (failOwnedRooms) throw new Error("db down");
+      return ownedRooms[userId] ?? [];
+    },
+  },
+});
+mock.module("@/logger/logger.js", {
+  namedExports: {
+    getLogger: () => ({ child: () => ({ error: () => {}, info: () => {} }) }),
+  },
+});
 mock.module("@/middlewares/cors.js", {
   namedExports: {
     getCorsMiddleware:
@@ -115,6 +131,8 @@ after(() => {
 
 beforeEach(() => {
   rows = [];
+  ownedRooms = {};
+  failOwnedRooms = false;
   setDocs([{ version: "1", material: true }]);
 });
 
@@ -342,4 +360,51 @@ test("a protected route is never blocked when enforcement is off", async () => {
   resetLegalConfigCache();
   const r = await call("GET", "/api/v1/protected", { user: "u1" });
   assert.equal(r.status, 200);
+});
+
+const PREVIEW = "/api/legal/account-deletion/preview";
+
+test("deletion preview: lists the owned rooms and their count", async () => {
+  ownedRooms = {
+    u1: [
+      { roomId: "r1", name: "First" },
+      { roomId: "r2", name: "Archived one" },
+    ],
+    u2: [{ roomId: "r3", name: "Not mine" }],
+  };
+  const r = await call("GET", PREVIEW, { user: "u1" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, {
+    count: 2,
+    rooms: [
+      { roomId: "r1", name: "First" },
+      { roomId: "r2", name: "Archived one" },
+    ],
+  });
+});
+
+test("deletion preview: a user without owned rooms gets an empty list", async () => {
+  const r = await call("GET", PREVIEW, { user: "u1" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { count: 0, rooms: [] });
+});
+
+test("deletion preview: reachable while a re-acceptance is pending", async () => {
+  const pending = await call("GET", "/api/v1/protected", { user: "u1" });
+  assert.equal(pending.status, 403);
+  assert.equal(pending.body.code, "LEGAL_REACCEPTANCE_REQUIRED");
+
+  const r = await call("GET", PREVIEW, { user: "u1" });
+  assert.equal(r.status, 200);
+});
+
+test("deletion preview: no session answers 401", async () => {
+  const r = await call("GET", PREVIEW);
+  assert.equal(r.status, 401);
+});
+
+test("deletion preview: a read failure answers 500", async () => {
+  failOwnedRooms = true;
+  const r = await call("GET", PREVIEW, { user: "u1" });
+  assert.equal(r.status, 500);
 });

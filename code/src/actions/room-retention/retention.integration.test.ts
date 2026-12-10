@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { acquireIntegrationLock } from "./integrationLock.ts";
 import { parseRetentionConfig } from "./config.ts";
-import { deleteRoom, deleteRooms } from "./deleteRoom.ts";
+import { deleteRoom, deleteRooms, deleteRoomWithin } from "./deleteRoom.ts";
 import { loadLiveSet } from "./liveSet.ts";
 import { runRetention } from "./run.ts";
 import {
@@ -279,6 +279,97 @@ test("a failing statement rolls the whole room back", { skip }, async () => {
 
   assert.equal(await rowsReferencing("rollback"), before);
 });
+
+test(
+  "a room can be deleted without a cutoff whatever its age",
+  { skip },
+  async () => {
+    await insertRoom("no-cutoff", daysAgo(0));
+    await insertEverything("no-cutoff");
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await deleteRoomWithin(client, id("no-cutoff"));
+      await client.query("COMMIT");
+      assert.equal(result, "deleted");
+    } finally {
+      client.release();
+    }
+
+    assert.equal(await rowsReferencing("no-cutoff"), 0);
+  },
+);
+
+test(
+  "a room locked by another transaction is skipped without a cutoff",
+  { skip },
+  async () => {
+    await insertRoom("locked", daysAgo(0));
+
+    const holder = await pool.connect();
+    const client = await pool.connect();
+    try {
+      await holder.query("BEGIN");
+      await holder.query(
+        `SELECT "roomId" FROM weavejs_room WHERE "roomId" = $1 FOR UPDATE`,
+        [id("locked")],
+      );
+
+      await client.query("BEGIN");
+      const result = await deleteRoomWithin(client, id("locked"));
+      await client.query("ROLLBACK");
+
+      assert.equal(result, "skipped");
+    } finally {
+      await holder.query("ROLLBACK");
+      holder.release();
+      client.release();
+    }
+
+    assert.equal(await rowsReferencing("locked"), 1);
+  },
+);
+
+test(
+  "rooms deleted in one transaction roll back together",
+  { skip },
+  async () => {
+    await insertRoom("pair-1", daysAgo(0));
+    await insertRoom("pair-2", daysAgo(0));
+    await insertEverything("pair-1");
+    await insertEverything("pair-2");
+    const before1 = await rowsReferencing("pair-1");
+    const before2 = await rowsReferencing("pair-2");
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      assert.equal(await deleteRoomWithin(client, id("pair-1")), "deleted");
+      assert.equal(await rowsReferencing("pair-1"), before1);
+      await assert.rejects(
+        deleteRoomWithin(
+          {
+            query: ((text: string, params?: unknown[]) => {
+              if (text.startsWith("DELETE FROM weavejs_task")) {
+                throw new Error("forced failure");
+              }
+              return client.query(text, params);
+            }) as never,
+          },
+          id("pair-2"),
+        ),
+        /forced failure/,
+      );
+      await client.query("ROLLBACK");
+    } finally {
+      client.release();
+    }
+
+    assert.equal(await rowsReferencing("pair-1"), before1);
+    assert.equal(await rowsReferencing("pair-2"), before2);
+  },
+);
 
 test("one failing room does not stop the others", { skip }, async () => {
   await insertRoom("batch-1", daysAgo(10));

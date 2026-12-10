@@ -15,7 +15,7 @@ export type BlobRef = { container: string; name: string };
 
 export interface BlobStore {
   containerExists: (container: string) => Promise<boolean>;
-  list: (container: string) => AsyncIterable<BlobInfo>;
+  list: (container: string, prefix?: string) => AsyncIterable<BlobInfo>;
   delete: (container: string, name: string) => Promise<void>;
 }
 
