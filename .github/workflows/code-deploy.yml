@@ -75,6 +75,8 @@ jobs:
       PII_BLIND_INDEX_KEY: ${{ secrets.PII_BLIND_INDEX_KEY }}
       PII_ENCRYPTION_ENABLED: ${{ vars.PII_ENCRYPTION_ENABLED }}
       RETENTION_TRIGGER_TOKEN: ${{ secrets.RETENTION_TRIGGER_TOKEN }}
+      LEGAL_ACCEPTANCE_REQUIRED: ${{ vars.LEGAL_ACCEPTANCE_REQUIRED }}
+      LEGAL_DOCUMENTS: ${{ vars.LEGAL_DOCUMENTS }}
     steps:
       - name: Get input parameters
         env:
@@ -134,6 +136,8 @@ jobs:
           echo PII_BLIND_INDEX_KEY="${{ env.PII_BLIND_INDEX_KEY }}" >> .env
           echo PII_ENCRYPTION_ENABLED="${{ env.PII_ENCRYPTION_ENABLED }}" >> .env
           echo RETENTION_TRIGGER_TOKEN="${{ env.RETENTION_TRIGGER_TOKEN }}" >> .env
+          echo "LEGAL_ACCEPTANCE_REQUIRED=$LEGAL_ACCEPTANCE_REQUIRED" >> .env
+          echo "LEGAL_DOCUMENTS=$LEGAL_DOCUMENTS" >> .env
           echo LOG_LEVEL=${{ env.AZURE_LOG_LEVEL }} >> .env
           echo HTTP_LOG_LEVEL=${{ env.AZURE_HTTP_LOG_LEVEL }} >> .env
           echo DEPLOY_ENVIRONMENT=${{ env.AZURE_DEPLOY_ENVIRONMENT }} >> .env
