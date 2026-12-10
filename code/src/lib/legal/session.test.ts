@@ -132,3 +132,76 @@ test("nothing happens when enforcement is off", async () => {
   );
   assert.equal(saved.length, 0);
 });
+
+const deleteIntentState = {
+  getState: async () => ({ serverContext: { legalIntent: "delete-account" } }),
+};
+
+test("the delete intent lets a user with prior acceptance in and writes nothing", async () => {
+  const { deps, saved } = setup({
+    ...deleteIntentState,
+    hasAcceptance: async () => true,
+  });
+  assert.equal(await legalSessionBefore({ userId: "u1" }, callback, deps), true);
+  assert.deepEqual(saved, []);
+});
+
+test("the delete intent refuses a user that never accepted", async () => {
+  const { deps, saved, errors } = setup({
+    ...deleteIntentState,
+    hasAcceptance: async () => false,
+  });
+  assert.equal(
+    await legalSessionBefore({ userId: "new" }, callback, deps),
+    false,
+  );
+  assert.deepEqual(saved, []);
+  assert.equal(errors.length, 1);
+});
+
+test("the delete intent refuses the session when the acceptance cannot be read", async () => {
+  const { deps, saved, errors } = setup({
+    ...deleteIntentState,
+    hasAcceptance: async () => {
+      throw new Error("db down");
+    },
+  });
+  assert.equal(await legalSessionBefore({ userId: "u1" }, callback, deps), false);
+  assert.deepEqual(saved, []);
+  assert.equal(errors.length, 1);
+});
+
+test("the delete intent without a user id refuses the session", async () => {
+  const { deps } = setup({
+    ...deleteIntentState,
+    hasAcceptance: async () => true,
+  });
+  assert.equal(await legalSessionBefore({}, callback, deps), false);
+});
+
+test("validated documents win over the intent and are written", async () => {
+  const { deps, saved } = setup({
+    getState: async () => ({
+      serverContext: { legalAccepted: accepted, legalIntent: "delete-account" },
+    }),
+    hasAcceptance: async () => {
+      throw new Error("must not be called");
+    },
+  });
+  assert.equal(await legalSessionBefore({ userId: "u1" }, callback, deps), true);
+  assert.equal(saved.length, 1);
+});
+
+test("an unknown intent does not skip the acceptance", async () => {
+  const { deps, saved } = setup({
+    getState: async () => ({ serverContext: { legalIntent: "other" } }),
+    hasAcceptance: async () => true,
+  });
+  assert.equal(await legalSessionBefore({ userId: "u1" }, callback, deps), false);
+  assert.deepEqual(saved, []);
+});
+
+test("the delete intent is ignored when enforcement is off", async () => {
+  const { deps } = setup({ getConfig: () => off, ...deleteIntentState });
+  assert.equal(await legalSessionBefore({ userId: "u1" }, callback, deps), true);
+});

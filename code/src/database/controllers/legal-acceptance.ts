@@ -62,3 +62,12 @@ export const listLegalAcceptancesByUser = async (
 
   return rows.map((row) => row.get({ plain: true }));
 };
+
+export const hasLegalAcceptances = async (userId: string): Promise<boolean> => {
+  const row = await LegalAcceptanceModel.findOne({
+    attributes: ["id"],
+    where: { userId },
+  });
+
+  return row !== null;
+};

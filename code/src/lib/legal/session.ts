@@ -3,10 +3,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { getOAuthState } from "better-auth/api";
-import { createLegalAcceptances } from "@/database/controllers/legal-acceptance.js";
+import {
+  createLegalAcceptances,
+  hasLegalAcceptances,
+} from "@/database/controllers/legal-acceptance.js";
 import { getLogger } from "@/logger/logger.js";
 import { getLegalConfig } from "./config.js";
 import type { LegalConfig } from "./config.js";
+import { DELETE_ACCOUNT_INTENT } from "./sign-in.js";
 
 export const OAUTH_CALLBACK_PATH = "/callback/:id";
 
@@ -21,6 +25,7 @@ export type LegalSessionDeps = {
     userId: string,
     documents: { documentSlug: string; documentVersion: string }[],
   ) => Promise<void>;
+  hasAcceptance: (userId: string) => Promise<boolean>;
   logError: (message: string, error?: unknown) => void;
 };
 
@@ -29,6 +34,7 @@ const defaultDeps: LegalSessionDeps = {
   getState: getOAuthState as LegalSessionDeps["getState"],
   save: (userId, documents) =>
     createLegalAcceptances(userId, "accept", documents),
+  hasAcceptance: hasLegalAcceptances,
   logError: (message, error) =>
     getLogger()
       .child({ module: "legal-acceptance" })
@@ -70,6 +76,29 @@ export const legalSessionBefore = async (
   const userId = session.userId;
   const state = await deps.getState();
   const documents = readAccepted(state?.serverContext);
+
+  // Re-authentication to delete the account: a user that accepted something
+  // before may sign in without the documents, and nothing is written. A user
+  // that never accepted gets no session, so no account skips the acceptance.
+  if (
+    documents === null &&
+    state?.serverContext?.legalIntent === DELETE_ACCOUNT_INTENT
+  ) {
+    if (typeof userId !== "string") {
+      deps.logError("Refusing session: no user for the delete intent");
+      return false;
+    }
+    try {
+      if (await deps.hasAcceptance(userId)) {
+        return true;
+      }
+    } catch (error) {
+      deps.logError("Refusing session: acceptance could not be read", error);
+      return false;
+    }
+    deps.logError("Refusing session: delete intent without prior acceptance");
+    return false;
+  }
 
   if (typeof userId !== "string" || documents === null) {
     deps.logError("Refusing session: no validated legal acceptance in state");

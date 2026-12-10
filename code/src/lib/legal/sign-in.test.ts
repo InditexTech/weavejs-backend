@@ -159,3 +159,55 @@ test("nothing is checked when enforcement is off", async () => {
   assert.equal(error, null);
   assert.deepEqual(context, []);
 });
+
+const deleteIntent = (extra: Record<string, unknown> = {}) => ({
+  path: "/sign-in/social",
+  body: { additionalData: { intent: "delete-account", ...extra } },
+});
+
+test("the delete intent without documents is allowed and stored as trusted context", async () => {
+  const { context, error } = await run(deleteIntent());
+  assert.equal(error, null);
+  assert.deepEqual(context, [{ legalIntent: "delete-account" }]);
+});
+
+test("the delete intent with null documents is allowed", async () => {
+  const { context, error } = await run(deleteIntent({ accepted: null }));
+  assert.equal(error, null);
+  assert.deepEqual(context, [{ legalIntent: "delete-account" }]);
+});
+
+test("the delete intent with documents validates them as usual", async () => {
+  const valid = await run(deleteIntent({ accepted: both }));
+  assert.equal(valid.error, null);
+  assert.deepEqual(valid.context, [{ legalAccepted: both }]);
+
+  const invalid = await run(
+    deleteIntent({ accepted: [{ slug: "legal-notice", version: "2" }] }),
+  );
+  expectBadRequest(invalid.error, "LEGAL_ACCEPTANCE_MISSING");
+});
+
+test("an unknown intent without documents is rejected as missing acceptance", async () => {
+  const { context, error } = await run({
+    path: "/sign-in/social",
+    body: { additionalData: { intent: "something-else" } },
+  });
+  expectBadRequest(error, "LEGAL_ACCEPTANCE_MISSING");
+  assert.deepEqual(context, []);
+});
+
+test("the delete intent never bypasses the identity token rule", async () => {
+  const { context, error } = await run({
+    ...deleteIntent(),
+    body: { ...deleteIntent().body, idToken: "t" },
+  });
+  expectBadRequest(error, "LEGAL_ID_TOKEN_NOT_SUPPORTED");
+  assert.deepEqual(context, []);
+});
+
+test("the delete intent is ignored when enforcement is off", async () => {
+  const { context, error } = await run(deleteIntent(), off);
+  assert.equal(error, null);
+  assert.deepEqual(context, []);
+});
