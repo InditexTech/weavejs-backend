@@ -68,6 +68,24 @@ npm run <operation>
 
 All commands are launched from the `/code` folder.
 
+### Testing an Unreleased Weave.js Build
+
+To try an unreleased `@inditextech/*` build, publish it to a local [Verdaccio](https://verdaccio.org/) registry from the Weave.js repository (`npm run publish:verdaccio`), which prints the published version. Make sure Verdaccio is running at `http://localhost:4873/`, then run from the `/code` folder:
+
+```
+npm run weave:snapshot -- <version>
+```
+
+This sets every `@inditextech/*` dependency to `<version>`, installs it with only the `@inditextech` scope pointed at Verdaccio, and checks that a single version of each `@inditextech/*` package is installed. It refuses to run if `package.json` or `package-lock.json` have uncommitted changes, and it never edits `.npmrc`.
+
+To go back to the released versions:
+
+```
+npm run weave:snapshot:reset
+```
+
+This restores `package.json` and `package-lock.json` from git and reinstalls with `npm ci`. Do not commit `package.json` or `package-lock.json` while a snapshot is active: the lockfile contains `localhost:4873` URLs.
+
 ### Development Flow
 
 1. Install the project dependencies.
