@@ -35,7 +35,7 @@ export function rewriteScopedDependencies(pkg, version) {
     throw new Error(`No ${SCOPE_PREFIX}* dependencies found to rewrite`);
   }
 
-  return { pkg: next, names: [...names].sort() };
+  return { pkg: next, names: [...names].sort((a, b) => a.localeCompare(b)) };
 }
 
 export function collectVersions(lsTree, name) {
@@ -51,5 +51,5 @@ export function collectVersions(lsTree, name) {
 
   visit(lsTree?.dependencies);
 
-  return [...versions].sort();
+  return [...versions].sort((a, b) => a.localeCompare(b));
 }
