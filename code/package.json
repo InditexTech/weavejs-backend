@@ -52,8 +52,10 @@
     "prepare": "cd ../ && node code/.husky/install.mjs",
     "publish:snapshot": "nx run-many -t publish:snapshot -- --verbose --tag next --registry $NPM_PUBLISHING_REGISTRY --unsafe-perm",
     "start": "node --env-file=.env dist/server.js",
-    "test": "tsx --experimental-test-module-mocks --test \"src/**/*.test.ts\"",
+    "test": "tsx --experimental-test-module-mocks --test \"src/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
     "verify": "npm ci --force --ignore-scripts && npm rebuild canvas sharp skia-canvas && npm run copy:assets && npm run apply:patches && npm run lint && npm run build",
+    "weave:snapshot": "node scripts/weave-snapshot.mjs snapshot",
+    "weave:snapshot:reset": "node scripts/weave-snapshot.mjs reset",
     "version:development": "export BUMP_DEVELOP_VERSION=$(npm version $(npm version minor)-SNAPSHOT) && lerna version $BUMP_DEVELOP_VERSION --no-git-tag-version --no-push --force-publish --exact --yes && npm version $(npm version minor)-SNAPSHOT",
     "version:release": "npm ci && lerna version --no-git-tag-version --no-push --force-publish --exact --yes $RELEASE_VERSION && npm version $RELEASE_VERSION"
   },
