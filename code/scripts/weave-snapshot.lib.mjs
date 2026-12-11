@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+//
+// SPDX-License-Identifier: Apache-2.0
+
 const SCOPE_PREFIX = "@inditextech/";
 const DEPENDENCY_FIELDS = [
   "dependencies",
