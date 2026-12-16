@@ -1,0 +1,21 @@
+code/package-lock.json
+  s_932b9ea24c6a06::t_c443f4c51d3d1b 20-25,3001-3003,3006-3007,3104-3106,3109-3110,3211-3213,3216,3316-3318,3324-3325,3365-3367,3370-3371,3383-3385
+code/package.json
+  s_932b9ea24c6a06::t_62b38f28507859 101-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9d2cdc1d69fa85339c71763cefa18ba3ab9558bd",
+  "prompts": {},
+  "sessions": {
+    "s_932b9ea24c6a06": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_de7b0af83ffeVP9hBNmz4VDoJ3",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Jesús Manuel Piñeiro Cid <jesusmpc@inditex.com>"
+    }
+  }
+}

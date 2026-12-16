@@ -1,0 +1,19 @@
+openspec/changes/fix-pgboss-rebind-on-token-renewal/tasks.md
+  s_9e72b4670006a3::t_923076727d89e9 5-8,12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "00d2b9d3df6491d815b618e0f392e607a9227ba7",
+  "prompts": {},
+  "sessions": {
+    "s_9e72b4670006a3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc91ece3effe5Qf1RiCpvoEX4O",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Jesús Manuel Piñeiro Cid <jesusmpc@inditex.com>"
+    }
+  }
+}

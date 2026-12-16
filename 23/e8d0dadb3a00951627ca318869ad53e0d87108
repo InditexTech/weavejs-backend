@@ -1,0 +1,59 @@
+.github/scripts/room-retention-run.sh
+  s_21064194bc9145::t_591c4461f58ec2 48-62,96,152,159
+code/src/actions/room-retention/workflow-script.test.ts
+  s_9e72b4670006a3::t_fc6c471547b725 1-134
+code/src/workloads/database-password.integration.test.ts
+  s_9e72b4670006a3::t_d52cd89da9a9ea 1-164
+code/src/workloads/database-password.test.ts
+  s_9e72b4670006a3::t_fb248d6169d6ea 1-84
+code/src/workloads/database-password.ts
+  s_9e72b4670006a3::t_9032cad34d5365 1-40
+code/src/workloads/workloads.ts
+  s_191cf7ece062b4::t_a5fafc3d52cfae 10,18-75,81,83-84,87-88,90,92,94,237,241
+openspec/changes/fix-pgboss-rebind-on-token-renewal/.openspec.yaml
+  s_9e72b4670006a3::t_50f9a81d91cd86 1-2
+openspec/changes/fix-pgboss-rebind-on-token-renewal/design.md
+  s_9e72b4670006a3::t_ef9efba7808d64 1-35
+openspec/changes/fix-pgboss-rebind-on-token-renewal/proposal.md
+  s_9e72b4670006a3::t_5a27ebfdbbc799 1-35
+openspec/changes/fix-pgboss-rebind-on-token-renewal/specs/room-retention-workflow/spec.md
+  s_9e72b4670006a3::t_56ac170d0ac895 1-20
+openspec/changes/fix-pgboss-rebind-on-token-renewal/specs/workloads-database-credentials/spec.md
+  s_9e72b4670006a3::t_2f294f2f1c8201 1-23
+openspec/changes/fix-pgboss-rebind-on-token-renewal/tasks.md
+  s_9e72b4670006a3::t_c2c20ade021ed9 1-19
+openspec/changes/fix-pgboss-rebind-on-token-renewal/tasks.md-E
+  s_9e72b4670006a3::t_c7cc4fc71c9626 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "23e8d0dadb3a00951627ca318869ad53e0d87108",
+  "prompts": {},
+  "sessions": {
+    "s_191cf7ece062b4": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc4ad6957ffeN0fcE7t1dBbH8G",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Jesús Manuel Piñeiro Cid <jesusmpc@inditex.com>"
+    },
+    "s_21064194bc9145": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc89e9ef0ffeo036asw3IDACfH",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Jesús Manuel Piñeiro Cid <jesusmpc@inditex.com>"
+    },
+    "s_9e72b4670006a3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dc91ece3effe5Qf1RiCpvoEX4O",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Jesús Manuel Piñeiro Cid <jesusmpc@inditex.com>"
+    }
+  }
+}
