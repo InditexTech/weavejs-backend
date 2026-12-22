@@ -167,23 +167,12 @@ jobs:
               RETENTION_TRIGGER_TOKEN
             )
 
+            # TODO: switch sensitive values to Container App secrets (secretref) once the
+            # deploy identity has Managed Identity Operator on the app's managed identity.
             env_args=()
-            for name in "${plain_vars[@]}"; do
+            for name in "${plain_vars[@]}" "${secret_vars[@]}"; do
               env_args+=("$name=${!name}")
             done
-
-            secret_args=()
-            for name in "${secret_vars[@]}"; do
-              [ -z "${!name}" ] && continue
-              secret_name=$(echo "$name" | tr 'A-Z_' 'a-z-')
-              secret_args+=("$secret_name=${!name}")
-              env_args+=("$name=secretref:$secret_name")
-            done
-
-            az containerapp secret set \
-              --name $AZURE_CONTAINER_NAME \
-              --resource-group $AZURE_RESOURCE_GROUP \
-              --secrets "${secret_args[@]}" > /dev/null
 
             az containerapp update \
             --name $AZURE_CONTAINER_NAME \
