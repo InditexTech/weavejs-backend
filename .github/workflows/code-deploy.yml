@@ -97,51 +97,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Create .env.production file
-        working-directory: code
-        run: |
-          touch .env
-          echo AZURE_WEB_PUBSUB_ENDPOINT=${{ env.AZURE_WEB_PUBSUB_ENDPOINT }} >> .env
-          echo AZURE_WEB_PUBSUB_HUB_NAME=${{ env.AZURE_WEB_PUBSUB_HUB_NAME }} >> .env
-          echo AZURE_WEB_PUBSUB_VALID_ORIGIN=${{ env.AZURE_WEB_PUBSUB_VALID_ORIGIN }} >> .env
-          echo AZURE_STORAGE_ACCOUNT_NAME="${{ env.AZURE_STORAGE_ACCOUNT_NAME }}" >> .env
-          echo AZURE_STORAGE_ROOMS_CONTAINER_NAME=${{ env.AZURE_STORAGE_ROOMS_CONTAINER_NAME }} >> .env
-          echo AZURE_STORAGE_IMAGES_CONTAINER_NAME=${{ env.AZURE_STORAGE_IMAGES_CONTAINER_NAME }} >> .env
-          echo AZURE_STORAGE_VIDEOS_CONTAINER_NAME=${{ env.AZURE_STORAGE_VIDEOS_CONTAINER_NAME }} >> .env
-          echo AZURE_STORAGE_GENERATED_IMAGES_CONTAINER_NAME=${{ env.AZURE_STORAGE_GENERATED_IMAGES_CONTAINER_NAME }} >> .env
-          echo PERSIST_FREQUENCY_SEG=${{ env.PERSIST_FREQUENCY_SEG }} >> .env
-          echo AI_PASSWORD=${{ env.AI_PASSWORD }} >> .env
-          echo AZURE_CS_ENDPOINT=${{ env.AZURE_CS_ENDPOINT }} >> .env
-          echo AZURE_CS_API_KEY=${{ env.AZURE_CS_API_KEY }} >> .env
-          echo AZURE_CS_TIMEOUT_SECS=${{ env.AZURE_CS_TIMEOUT_SECS }} >> .env
-          echo APP_HOST=${{ env.APP_HOST }} >> .env
-          echo GOOGLE_GENERATIVE_AI_API_KEY=${{ env.GOOGLE_GENERATIVE_AI_API_KEY }} >> .env
-          echo DATABASE_HOST=${{ env.AZURE_DATABASE_HOST }} >> .env
-          echo DATABASE_PORT=${{ env.AZURE_DATABASE_PORT }} >> .env
-          echo DATABASE_NAME=${{ env.AZURE_DATABASE_NAME }} >> .env
-          echo DATABASE_USERNAME=${{ env.AZURE_DATABASE_USERNAME }} >> .env
-          echo DATABASE_SSL=${{ env.AZURE_DATABASE_SSL }} >> .env
-          echo DATABASE_CLOUD_CREDENTIALS=${{ env.AZURE_DATABASE_CLOUD_CREDENTIALS }} >> .env
-          echo FEATURE_WORKLOADS=${{ env.FEATURE_WORKLOADS }} >> .env
-          echo FEATURE_THREADS=${{ env.FEATURE_THREADS }} >> .env
-          echo LITELLM_ENDPOINT=${{ env.LITELLM_ENDPOINT }} >> .env
-          echo LITELLM_API_KEY=${{ env.LITELLM_API_KEY }} >> .env
-          echo BETTER_AUTH_SECRET=${{ env.BETTER_AUTH_SECRET }} >> .env
-          echo BETTER_AUTH_URL=${{ env.APP_HOST }} >> .env
-          echo GITHUB_CLIENT_ID=${{ env.GITHUB_CLIENT_ID }} >> .env
-          echo GITHUB_CLIENT_SECRET=${{ env.GITHUB_CLIENT_SECRET }} >> .env
-          echo GOOGLE_CLIENT_ID=${{ env.GOOGLE_CLIENT_ID }} >> .env
-          echo GOOGLE_CLIENT_SECRET=${{ env.GOOGLE_CLIENT_SECRET }} >> .env
-          echo PII_ENCRYPTION_KEYS="${{ env.PII_ENCRYPTION_KEYS }}" >> .env
-          echo PII_BLIND_INDEX_KEY="${{ env.PII_BLIND_INDEX_KEY }}" >> .env
-          echo PII_ENCRYPTION_ENABLED="${{ env.PII_ENCRYPTION_ENABLED }}" >> .env
-          echo RETENTION_TRIGGER_TOKEN="${{ env.RETENTION_TRIGGER_TOKEN }}" >> .env
-          echo "LEGAL_ACCEPTANCE_REQUIRED=$LEGAL_ACCEPTANCE_REQUIRED" >> .env
-          echo "LEGAL_DOCUMENTS=$LEGAL_DOCUMENTS" >> .env
-          echo LOG_LEVEL=${{ env.AZURE_LOG_LEVEL }} >> .env
-          echo HTTP_LOG_LEVEL=${{ env.AZURE_HTTP_LOG_LEVEL }} >> .env
-          echo DEPLOY_ENVIRONMENT=${{ env.AZURE_DEPLOY_ENVIRONMENT }} >> .env
-
       - name: Azure / Login
         uses: azure/login@v2
         with:
@@ -180,12 +135,49 @@ jobs:
         uses: azure/cli@v2
         env:
           GITHUB_BUILD: ${{ env.SHORT_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          BETTER_AUTH_URL: ${{ vars.APP_HOST }}
+          LOG_LEVEL: ${{ vars.AZURE_LOG_LEVEL }}
+          HTTP_LOG_LEVEL: ${{ vars.AZURE_HTTP_LOG_LEVEL }}
+          DEPLOY_ENVIRONMENT: ${{ vars.AZURE_DEPLOY_ENVIRONMENT }}
+          DATABASE_HOST: ${{ secrets.AZURE_DATABASE_HOST }}
+          DATABASE_PORT: ${{ secrets.AZURE_DATABASE_PORT }}
+          DATABASE_NAME: ${{ secrets.AZURE_DATABASE_NAME }}
+          DATABASE_USERNAME: ${{ secrets.AZURE_DATABASE_USERNAME }}
+          DATABASE_SSL: ${{ secrets.AZURE_DATABASE_SSL }}
+          DATABASE_CLOUD_CREDENTIALS: ${{ vars.AZURE_DATABASE_CLOUD_CREDENTIALS }}
         with:
           azcliversion: latest
           inlineScript: |
+            # Runtime configuration is passed to the Container App, never baked into the image.
+            plain_vars=(
+              AZURE_WEB_PUBSUB_ENDPOINT AZURE_WEB_PUBSUB_HUB_NAME AZURE_WEB_PUBSUB_VALID_ORIGIN
+              AZURE_STORAGE_ACCOUNT_NAME AZURE_STORAGE_ROOMS_CONTAINER_NAME
+              AZURE_STORAGE_IMAGES_CONTAINER_NAME AZURE_STORAGE_VIDEOS_CONTAINER_NAME
+              AZURE_STORAGE_GENERATED_IMAGES_CONTAINER_NAME PERSIST_FREQUENCY_SEG
+              AZURE_CS_ENDPOINT AZURE_CS_TIMEOUT_SECS APP_HOST DATABASE_CLOUD_CREDENTIALS
+              FEATURE_WORKLOADS FEATURE_THREADS LITELLM_ENDPOINT BETTER_AUTH_URL
+              PII_ENCRYPTION_ENABLED LEGAL_ACCEPTANCE_REQUIRED LEGAL_DOCUMENTS
+              LOG_LEVEL HTTP_LOG_LEVEL DEPLOY_ENVIRONMENT
+            )
+            secret_vars=(
+              AI_PASSWORD AZURE_CS_API_KEY GOOGLE_GENERATIVE_AI_API_KEY
+              DATABASE_HOST DATABASE_PORT DATABASE_NAME DATABASE_USERNAME DATABASE_SSL
+              LITELLM_API_KEY BETTER_AUTH_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET
+              GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET PII_ENCRYPTION_KEYS PII_BLIND_INDEX_KEY
+              RETENTION_TRIGGER_TOKEN
+            )
+
+            # TODO: switch sensitive values to Container App secrets (secretref) once the
+            # deploy identity has Managed Identity Operator on the app's managed identity.
+            env_args=()
+            for name in "${plain_vars[@]}" "${secret_vars[@]}"; do
+              env_args+=("$name=${!name}")
+            done
+
             az containerapp update \
             --name $AZURE_CONTAINER_NAME \
             --resource-group $AZURE_RESOURCE_GROUP \
             --image $AZURE_ACR_NAME.azurecr.io/$AZURE_CONTAINER_NAME:$GITHUB_BUILD \
             --revision-suffix $GITHUB_BUILD \
+            --set-env-vars "${env_args[@]}" \
             --query properties.configuration.ingress.fqdn
