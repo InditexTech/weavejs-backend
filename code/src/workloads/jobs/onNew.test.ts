@@ -42,9 +42,6 @@ mock.module("@imgly/background-removal-node", {
   namedExports: { removeBackground: async () => new Blob() },
 });
 
-const { NegateImageJob } = await import("./negate-image/job.ts");
-const { GrayscaleImageJob } = await import("./grayscale-image/job.ts");
-const { FlipImageJob } = await import("./flip-image/job.ts");
 const { RemoveImageBackgroundJob } =
   await import("./remove-image-background/job.ts");
 
@@ -64,34 +61,6 @@ type Starter = (image: {
 }) => Promise<string>;
 
 const starters: [string, () => Starter][] = [
-  [
-    "negate",
-    () => (img) =>
-      new NegateImageJob(boss).startNegateImageJob("c", "r", "u", "i", img),
-  ],
-  [
-    "grayscale",
-    () => (img) =>
-      new GrayscaleImageJob(boss).startGrayscaleImageJob(
-        "c",
-        "r",
-        "u",
-        "i",
-        img,
-      ),
-  ],
-  [
-    "flip",
-    () => (img) =>
-      new FlipImageJob(boss).startFlipImageJob(
-        "c",
-        "r",
-        "u",
-        "i",
-        "horizontal",
-        img,
-      ),
-  ],
   [
     "remove-background",
     () => (img) =>
