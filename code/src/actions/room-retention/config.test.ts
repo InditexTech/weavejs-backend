@@ -24,22 +24,22 @@ test("defaults are safe: dry run on and conservative limits", () => {
   assert.equal(config.protectedUserIds.size, 0);
 });
 
-test("deleting every room is off unless explicitly enabled", () => {
-  assert.equal(parseRetentionConfig(baseEnv).allowDeleteAllRooms, false);
+test("refusing to delete every room is off unless explicitly enabled", () => {
+  assert.equal(parseRetentionConfig(baseEnv).refuseDeleteAllRooms, false);
   for (const value of ["", "1", "yes", "false"]) {
     assert.equal(
       parseRetentionConfig({
         ...baseEnv,
-        RETENTION_ALLOW_DELETE_ALL_ROOMS: value,
-      }).allowDeleteAllRooms,
+        RETENTION_REFUSE_DELETE_ALL_ROOMS: value,
+      }).refuseDeleteAllRooms,
       false,
     );
   }
   assert.equal(
     parseRetentionConfig({
       ...baseEnv,
-      RETENTION_ALLOW_DELETE_ALL_ROOMS: "true",
-    }).allowDeleteAllRooms,
+      RETENTION_REFUSE_DELETE_ALL_ROOMS: "true",
+    }).refuseDeleteAllRooms,
     true,
   );
 });

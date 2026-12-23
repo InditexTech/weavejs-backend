@@ -25,8 +25,8 @@ const idList = z.array(id).max(1000).default([]);
 // run. Unknown fields are rejected so a typo cannot silently change a run.
 export const retentionRunRequestSchema = z.strictObject({
   dryRun: z.boolean().default(true),
-  // Deleting every room is refused unless this is true.
-  allowDeleteAllRooms: z.boolean().default(false),
+  // When true, a run that would delete every room is refused.
+  refuseDeleteAllRooms: z.boolean().default(false),
   protectedRooms: idList,
   protectedUserIds: idList,
   maxRoomsToDelete: z.number().int().min(0).max(100_000).default(50),
@@ -68,7 +68,7 @@ export const toRetentionConfig = (
   storage: RetentionConfig["storage"],
 ): RetentionConfig => ({
   dryRun: request.dryRun,
-  allowDeleteAllRooms: request.allowDeleteAllRooms,
+  refuseDeleteAllRooms: request.refuseDeleteAllRooms,
   protectedRooms: new Set(request.protectedRooms),
   protectedUserIds: new Set(request.protectedUserIds),
   maxRoomsToDelete: request.maxRoomsToDelete,
