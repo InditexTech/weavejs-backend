@@ -35,6 +35,16 @@ mock.module("@/logger/logger.js", {
   },
 });
 
+mock.module("@/images/persistence.js", {
+  namedExports: { ImagesPersistenceHandler: class {} },
+});
+mock.module("@/database/controllers/image.js", {
+  namedExports: { getImage: async () => null },
+});
+mock.module("@/config/config.js", {
+  namedExports: { getServiceConfig: () => ({}) },
+});
+
 const { postNegateImageController } = await import("./postNegateImage.ts");
 const { postGrayscaleImageController } =
   await import("./postGrayscaleImage.ts");
@@ -104,10 +114,13 @@ for (const [name, factory] of cases) {
     assert.equal(start.mock.callCount(), 0);
   });
 
-  test(`${name}: missing image object returns 400 instead of throwing`, async () => {
+  // remove-background falls back to the stored image, which does not exist here
+  const missingStatus = name === "remove-background" ? 404 : 400;
+
+  test(`${name}: missing image object returns ${missingStatus} instead of throwing`, async () => {
     start.mock.resetCalls();
     const r = await call(factory(), {});
-    assert.equal(r.status, 400);
+    assert.equal(r.status, missingStatus);
     assert.equal(start.mock.callCount(), 0);
   });
 
