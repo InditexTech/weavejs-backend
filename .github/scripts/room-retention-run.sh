@@ -8,6 +8,7 @@
 #   APP_HOST, HUB_NAME, RETENTION_TRIGGER_TOKEN           (required)
 #   RETENTION_DRY_RUN                                     (only "false" deletes)
 #   RETENTION_PROTECTED_ROOMS, RETENTION_PROTECTED_USER_IDS
+#   RETENTION_REFUSE_DELETE_ALL_ROOMS                     (only "true" refuses)
 #   RETENTION_MAX_ROOMS_TO_DELETE, RETENTION_MAX_BLOBS_TO_DELETE,
 #   RETENTION_MAX_BLOBS_PERCENT, RETENTION_BLOB_GRACE_HOURS
 #   RETENTION_BASE_PATH (default /weavebff/api/v3)
@@ -64,6 +65,7 @@ body="$(jq -n \
   --arg dry "${RETENTION_DRY_RUN:-}" \
   --arg rooms "${RETENTION_PROTECTED_ROOMS:-}" \
   --arg users "${RETENTION_PROTECTED_USER_IDS:-}" \
+  --arg refuseAll "${RETENTION_REFUSE_DELETE_ALL_ROOMS:-}" \
   --arg maxRooms "${RETENTION_MAX_ROOMS_TO_DELETE:-}" \
   --arg maxBlobs "${RETENTION_MAX_BLOBS_TO_DELETE:-}" \
   --arg maxPercent "${RETENTION_MAX_BLOBS_PERCENT:-}" \
@@ -76,7 +78,8 @@ body="$(jq -n \
   def number($key; $value): if $value == "" then {} else {($key): ($value | tonumber)} end;
   {dryRun: (($dry | ascii_downcase | gsub("\\s"; "")) != "false"),
    protectedRooms: ($rooms | list),
-   protectedUserIds: ($users | list)}
+   protectedUserIds: ($users | list),
+   refuseDeleteAllRooms: (($refuseAll | ascii_downcase | gsub("\\s"; "")) == "true")}
   + number("maxRoomsToDelete"; $maxRooms)
   + number("maxBlobsToDelete"; $maxBlobs)
   + number("maxBlobsPercent"; $maxPercent)
