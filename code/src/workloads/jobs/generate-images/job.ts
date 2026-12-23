@@ -371,6 +371,7 @@ export class GenerateImagesJob {
         jobId,
         removalJobId: null,
         removalStatus: null,
+        parentImageId: null,
       });
     }
 

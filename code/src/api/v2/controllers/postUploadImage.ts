@@ -8,7 +8,7 @@ import {
   validateImageBufferOrThrow,
 } from "../../../images/validate.js";
 import { ImagesPersistenceHandler } from "../../../images/persistence.js";
-import { createImage } from "../../../database/controllers/image.js";
+import { createImage, getImage } from "../../../database/controllers/image.js";
 import { ImageModel } from "../../../database/models/image.js";
 import { broadcastToRoom } from "../../../comm-bus/comm-bus.js";
 import { getServiceConfig } from "@/config/config.js";
@@ -32,6 +32,40 @@ export const postUploadImageController = () => {
         .status(400)
         .json({ status: "KO", message: "imageId must be a valid UUID" });
       return;
+    }
+
+    const rawParentImageId = req.body.parentImageId as string | undefined;
+    let parentImageId: string | null = null;
+
+    if (rawParentImageId !== undefined) {
+      if (
+        typeof rawParentImageId !== "string" ||
+        !UUID_REGEX.test(rawParentImageId)
+      ) {
+        res.status(400).json({
+          status: "KO",
+          message: "parentImageId must be a valid UUID",
+        });
+        return;
+      }
+
+      let parent: ImageModel | null;
+      try {
+        parent = await getImage({ roomId, imageId: rawParentImageId });
+      } catch {
+        res.status(500).json({ status: "KO", message: "Error creating image" });
+        return;
+      }
+
+      if (!parent) {
+        res.status(400).json({
+          status: "KO",
+          message: "parentImageId must be an image of this room",
+        });
+        return;
+      }
+
+      parentImageId = parent.parentImageId ?? parent.imageId;
     }
 
     const mimeType = file?.mimetype ?? "application/octet-stream";
@@ -73,7 +107,7 @@ export const postUploadImageController = () => {
         const imageModel = await createImage({
           roomId,
           imageId,
-          operation: "uploaded",
+          operation: parentImageId ? "image-adjustment" : "uploaded",
           status: "completed",
           mimeType: mimeType,
           fileName,
@@ -83,6 +117,7 @@ export const postUploadImageController = () => {
           jobId: null,
           removalJobId: null,
           removalStatus: null,
+          parentImageId,
         });
 
         broadcastToRoom(roomId, {
