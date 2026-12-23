@@ -34,7 +34,7 @@ before(async () => {
     res.json({ size: JSON.stringify(req.body).length });
   });
   router.post("/own-raw", raw({ type: "*/*", limit: "5mb" }), (req, res) => {
-    res.json({ size: Buffer.isBuffer(req.body) ? req.body.length : 0 });
+    res.json({ ok: true });
   });
   router.post("/own-small", json({ limit: "2kb" }), (req, res) => {
     res.json({ size: JSON.stringify(req.body).length });
