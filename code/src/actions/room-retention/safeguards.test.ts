@@ -15,37 +15,42 @@ test("an empty database aborts the run", () => {
   );
 });
 
-test("deleting every room is refused unless it is allowed explicitly", () => {
+test("deleting every room is allowed by default and refused when asked", () => {
+  assert.doesNotThrow(() =>
+    assertRoomSafeguards({ totalRooms: 2, toDelete: 2, maxRooms: 1000 }),
+  );
   assert.throws(
     () =>
-      assertRoomSafeguards({ totalRooms: 298, toDelete: 298, maxRooms: 1000 }),
+      assertRoomSafeguards({
+        totalRooms: 298,
+        toDelete: 298,
+        maxRooms: 1000,
+        refuseDeleteAll: true,
+      }),
     /all 298 rooms would be deleted/,
   );
   assert.doesNotThrow(() =>
     assertRoomSafeguards({
       totalRooms: 298,
-      toDelete: 298,
+      toDelete: 297,
       maxRooms: 1000,
-      allowDeleteAll: true,
+      refuseDeleteAll: true,
     }),
   );
   assert.doesNotThrow(() =>
-    assertRoomSafeguards({ totalRooms: 298, toDelete: 297, maxRooms: 1000 }),
-  );
-  assert.doesNotThrow(() =>
-    assertRoomSafeguards({ totalRooms: 5, toDelete: 0, maxRooms: 1000 }),
+    assertRoomSafeguards({
+      totalRooms: 5,
+      toDelete: 0,
+      maxRooms: 1000,
+      refuseDeleteAll: true,
+    }),
   );
 });
 
-test("allowing every room does not lift the room limit", () => {
+test("deleting every room still respects the room limit", () => {
   assert.throws(
     () =>
-      assertRoomSafeguards({
-        totalRooms: 300,
-        toDelete: 300,
-        maxRooms: 100,
-        allowDeleteAll: true,
-      }),
+      assertRoomSafeguards({ totalRooms: 300, toDelete: 300, maxRooms: 100 }),
     /exceed the limit of 100/,
   );
 });

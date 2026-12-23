@@ -101,7 +101,7 @@ export const runRoomPhase = async ({
     totalRooms,
     toDelete: roomsToDelete.length,
     maxRooms: config.maxRoomsToDelete,
-    allowDeleteAll: config.allowDeleteAllRooms,
+    refuseDeleteAll: config.refuseDeleteAllRooms,
   });
 
   const rooms = await deleteRooms(
