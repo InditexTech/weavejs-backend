@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Op, Sequelize } from "sequelize";
+import { Op, Sequelize, Transaction } from "sequelize";
 import { RoomUserModel } from "../models/room-user.js";
 import {
   RoomAttributes,
@@ -11,6 +11,10 @@ import {
   RoomKind,
 } from "../models/room.js";
 import { PageModel } from "../models/page.js";
+
+export const ROOM_SORT_FIELDS = ["createdAt", "updatedAt", "name"] as const;
+export type RoomSortField = (typeof ROOM_SORT_FIELDS)[number];
+export type RoomSortOrder = "asc" | "desc";
 
 export const getRooms = async (
   {
@@ -27,9 +31,13 @@ export const getRooms = async (
   {
     limit = 20,
     offset = 0,
+    sort = "createdAt",
+    order = "desc",
   }: {
     limit?: number;
     offset?: number;
+    sort?: RoomSortField;
+    order?: RoomSortOrder;
   },
 ): Promise<RoomModel[]> => {
   return RoomModel.findAll({
@@ -49,7 +57,10 @@ export const getRooms = async (
       ...(status && { status }),
       ...(kind && { kind }),
     },
-    order: [["updatedAt", "ASC"]],
+    order: [
+      [sort, order.toUpperCase()],
+      ["roomId", "ASC"],
+    ],
     attributes: {
       include: [
         "roomId",
@@ -140,8 +151,9 @@ export const getRoom = async ({
 
 export const createRoom = async (
   roomData: RoomAttributes,
+  { transaction }: { transaction?: Transaction } = {},
 ): Promise<RoomModel> => {
-  const newRoom = await RoomModel.create(roomData);
+  const newRoom = await RoomModel.create(roomData, { transaction });
 
   return newRoom;
 };
@@ -169,4 +181,26 @@ export const deleteRoom = async ({
   });
 
   return affected;
+};
+
+export const listOwnedRooms = async (
+  userId: string,
+): Promise<{ roomId: string; name: string }[]> => {
+  const rooms = await RoomModel.findAll({
+    include: [
+      {
+        model: RoomUserModel,
+        required: true,
+        attributes: [],
+        where: { userId, role: "owner" },
+      },
+    ],
+    attributes: ["roomId", "name"],
+    order: [
+      ["createdAt", "ASC"],
+      ["roomId", "ASC"],
+    ],
+  });
+
+  return rooms.map((room) => ({ roomId: room.roomId, name: room.name }));
 };

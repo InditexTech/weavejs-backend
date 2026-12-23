@@ -68,15 +68,22 @@ export const putRoomAccessController = () => {
     }
 
     try {
-      await getDatabaseInstance().transaction(async () => {
-        const roomUserObj = await createRoomUser({
-          roomId: roomAccessObj.roomId,
-          userId: req.session.user.id,
-          role: "user",
-        });
+      const created = await getDatabaseInstance().transaction(
+        async (transaction) => {
+          const roomUserObj = await createRoomUser(
+            {
+              roomId: roomAccessObj.roomId,
+              userId: req.session.user.id,
+              role: "user",
+            },
+            { transaction },
+          );
 
-        res.status(200).json(roomUserObj);
-      });
+          return roomUserObj;
+        },
+      );
+
+      res.status(200).json(created);
     } catch (error) {
       console.error("Transaction error:", error);
       res.status(500).json({ status: "KO", message: "Error joining room" });

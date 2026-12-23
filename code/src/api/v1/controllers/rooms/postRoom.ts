@@ -21,22 +21,32 @@ export const postRoomController = () => {
     }
 
     try {
-      await getDatabaseInstance().transaction(async () => {
-        const room = await createRoom({
-          roomId,
-          status,
-          name,
-          kind,
-        });
+      const result = await getDatabaseInstance().transaction(
+        async (transaction) => {
+          const room = await createRoom(
+            {
+              roomId,
+              status,
+              name,
+              kind,
+            },
+            { transaction },
+          );
 
-        const roomUser = await createRoomUser({
-          roomId,
-          userId: req.session.user.id,
-          role: "owner",
-        });
+          const roomUser = await createRoomUser(
+            {
+              roomId,
+              userId: req.session.user.id,
+              role: "owner",
+            },
+            { transaction },
+          );
 
-        res.status(201).json({ room, roomUser });
-      });
+          return { room, roomUser };
+        },
+      );
+
+      res.status(201).json(result);
     } catch (error) {
       console.error("Transaction error:", error);
       res.status(500).json({ status: "KO", message: "Error creating room" });

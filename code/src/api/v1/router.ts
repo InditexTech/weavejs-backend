@@ -40,7 +40,6 @@ import { getRoomBusNegotiateController } from "./controllers/getRoomBusNegotiate
 import { postRoomBusJoinController } from "./controllers/postRoomBusJoin.js";
 import { postExportPageToImageAsyncController } from "./controllers/postExportPageToImageAsync.js";
 import { setupBodyParserMiddleware } from "../../middlewares/body-parser.js";
-import { getSimulateStoreWsErrorController } from "./controllers/getSimulateStoreWsError.js";
 import { getVideosController } from "./controllers/getVideos.js";
 import { getVideoController } from "./controllers/getVideo.js";
 import { postUploadVideoController } from "./controllers/postUploadVideo.js";
@@ -69,7 +68,6 @@ import { postAiChatMessageController } from "./controllers/ai/postChatMessage.js
 import { getTemplatesImageController } from "./controllers/templates/getTemplatesImage.js";
 import { getTemplatesImagesController } from "./controllers/templates/getTemplatesImages.js";
 import { postTemplatesUploadImageController } from "./controllers/templates/postTemplatesUploadImage.js";
-import { getRoomsStorageController } from "./controllers/getRoomsStorage.js";
 import { postAddImageTemplateToRoomController } from "./controllers/postAddImageTemplateToRoom.js";
 import { postAddTemplateToRoomController } from "./controllers/postAddTemplateToRoom.js";
 import { delTemplatesImageController } from "./controllers/templates/delTemplatesImage.js";
@@ -88,6 +86,7 @@ import { postRoomController } from "./controllers/rooms/postRoom.js";
 import { auth } from "@/middlewares/auth.js";
 import { session } from "@/middlewares/session.js";
 import { roomMember } from "@/middlewares/room-member.js";
+import { busMember } from "@/middlewares/bus-member.js";
 import { pageMember } from "@/middlewares/page-member.js";
 import { instanceMember } from "@/middlewares/instance-member.js";
 import { internalToken } from "@/middlewares/internal-token.js";
@@ -114,6 +113,7 @@ import {
   aiPasswordRateLimit,
   roomImageUploadRateLimit,
   roomVideoUploadRateLimit,
+  mediaReadRateLimit,
 } from "@/middlewares/api-rate-limit.js";
 
 const router: Router = Router();
@@ -146,7 +146,7 @@ export function setupApiV1Router(app: Application) {
   setupBodyParserMiddleware(router, routerBasePath);
 
   router.get(
-    `/${hubName}/rooms/:roomId/connect`,
+    `/${hubName}/rooms/:pageId/connect`,
     cors,
     session,
     auth,
@@ -156,14 +156,7 @@ export function setupApiV1Router(app: Application) {
 
   // Room tools
   router.get(
-    `/${hubName}/rooms`,
-    cors,
-    session,
-    auth,
-    getRoomsStorageController(),
-  );
-  router.get(
-    `/${hubName}/rooms/:roomId`,
+    `/${hubName}/rooms/:pageId`,
     cors,
     session,
     auth,
@@ -190,6 +183,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    roomMember,
     getRoomToJsonController(),
   );
   router.post(
@@ -205,6 +199,7 @@ export function setupApiV1Router(app: Application) {
   router.get(
     `/${hubName}/rooms/:roomId/chats/:chatId/images/:imageId`,
     cors,
+    mediaReadRateLimit,
     internalToken,
     session,
     auth,
@@ -216,6 +211,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    roomMember,
     getChatsController(),
   );
   router.get(
@@ -223,6 +219,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    roomMember,
     getChatController(),
   );
   router.put(
@@ -230,6 +227,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    roomMember,
     putChatController(),
   );
   router.post(
@@ -237,6 +235,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    roomMember,
     postChatController(),
   );
   router.delete(
@@ -244,6 +243,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    roomMember,
     delChatController(),
   );
 
@@ -259,6 +259,7 @@ export function setupApiV1Router(app: Application) {
   router.get(
     `/${hubName}/rooms/:roomId/images/:imageId`,
     cors,
+    mediaReadRateLimit,
     internalToken,
     session,
     auth,
@@ -335,11 +336,13 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    roomMember,
     getVideosController(),
   );
   router.get(
     `/${hubName}/rooms/:roomId/videos/:videoId`,
     cors,
+    mediaReadRateLimit,
     internalToken,
     session,
     auth,
@@ -349,6 +352,7 @@ export function setupApiV1Router(app: Application) {
   router.get(
     `/${hubName}/rooms/:roomId/videos/:videoId/placeholder`,
     cors,
+    mediaReadRateLimit,
     internalToken,
     session,
     auth,
@@ -377,7 +381,7 @@ export function setupApiV1Router(app: Application) {
   if (config.features.threads) {
     // Threads API
     router.get(
-      `/${hubName}/rooms/:roomId/threads`,
+      `/${hubName}/rooms/:pageId/threads`,
       cors,
       session,
       auth,
@@ -385,7 +389,7 @@ export function setupApiV1Router(app: Application) {
       getThreadsController(),
     );
     router.get(
-      `/${hubName}/rooms/:roomId/threads/:threadId`,
+      `/${hubName}/rooms/:pageId/threads/:threadId`,
       cors,
       session,
       auth,
@@ -393,7 +397,7 @@ export function setupApiV1Router(app: Application) {
       getThreadController(),
     );
     router.post(
-      `/${hubName}/rooms/:roomId/threads`,
+      `/${hubName}/rooms/:pageId/threads`,
       cors,
       session,
       auth,
@@ -401,7 +405,7 @@ export function setupApiV1Router(app: Application) {
       postThreadController(),
     );
     router.put(
-      `/${hubName}/rooms/:roomId/threads/:threadId`,
+      `/${hubName}/rooms/:pageId/threads/:threadId`,
       cors,
       session,
       auth,
@@ -409,7 +413,7 @@ export function setupApiV1Router(app: Application) {
       putThreadController(),
     );
     router.delete(
-      `/${hubName}/rooms/:roomId/threads/:threadId`,
+      `/${hubName}/rooms/:pageId/threads/:threadId`,
       cors,
       session,
       auth,
@@ -420,7 +424,7 @@ export function setupApiV1Router(app: Application) {
     // Threads Answers API
 
     router.get(
-      `/${hubName}/rooms/:roomId/threads/:threadId/answers`,
+      `/${hubName}/rooms/:pageId/threads/:threadId/answers`,
       cors,
       session,
       auth,
@@ -428,7 +432,7 @@ export function setupApiV1Router(app: Application) {
       getThreadAnswersController(),
     );
     router.get(
-      `/${hubName}/rooms/:roomId/threads/:threadId/answers/:answerId`,
+      `/${hubName}/rooms/:pageId/threads/:threadId/answers/:answerId`,
       cors,
       session,
       auth,
@@ -436,7 +440,7 @@ export function setupApiV1Router(app: Application) {
       getThreadAnswerController(),
     );
     router.post(
-      `/${hubName}/rooms/:roomId/threads/:threadId/answers`,
+      `/${hubName}/rooms/:pageId/threads/:threadId/answers`,
       cors,
       session,
       auth,
@@ -444,7 +448,7 @@ export function setupApiV1Router(app: Application) {
       postThreadAnswerController(),
     );
     router.put(
-      `/${hubName}/rooms/:roomId/threads/:threadId/answers/:answerId`,
+      `/${hubName}/rooms/:pageId/threads/:threadId/answers/:answerId`,
       cors,
       session,
       auth,
@@ -452,7 +456,7 @@ export function setupApiV1Router(app: Application) {
       putThreadAnswerController(),
     );
     router.delete(
-      `/${hubName}/rooms/:roomId/threads/:threadId/answers/:answerId`,
+      `/${hubName}/rooms/:pageId/threads/:threadId/answers/:answerId`,
       cors,
       session,
       auth,
@@ -466,6 +470,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       getStandaloneThreadsController(),
     );
     router.get(
@@ -473,6 +478,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       getStandaloneThreadController(),
     );
     router.post(
@@ -480,6 +486,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       postStandaloneThreadController(),
     );
     router.put(
@@ -487,6 +494,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       putStandaloneThreadController(),
     );
     router.delete(
@@ -494,6 +502,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       delStandaloneThreadController(),
     );
 
@@ -504,6 +513,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       getStandaloneThreadAnswersController(),
     );
     router.get(
@@ -511,6 +521,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       getStandaloneThreadAnswerController(),
     );
     router.post(
@@ -518,6 +529,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       postStandaloneThreadAnswerController(),
     );
     router.put(
@@ -525,6 +537,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       putStandaloneThreadAnswerController(),
     );
     router.delete(
@@ -532,6 +545,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      instanceMember,
       delStandaloneThreadAnswerController(),
     );
 
@@ -541,6 +555,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      busMember,
       getRoomBusNegotiateController(),
     );
     router.post(
@@ -548,6 +563,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      busMember,
       postRoomBusJoinController(),
     );
 
@@ -565,6 +581,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      roomMember,
       json({ limit: "50mb" }),
       postExportPageToImageAsyncController(),
     );
@@ -581,6 +598,7 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      roomMember,
       postExportRoomToPDFAsyncController(),
     );
     router.post(
@@ -588,19 +606,11 @@ export function setupApiV1Router(app: Application) {
       cors,
       session,
       auth,
+      roomMember,
       json({ limit: "50mb" }),
       postExportFramesToPDFAsyncController(),
     );
   }
-
-  // Store testing API (only in dev mode)
-  router.get(
-    `/${hubName}/rooms/:roomId/simulate-ws-error`,
-    cors,
-    session,
-    auth,
-    getSimulateStoreWsErrorController(),
-  );
 
   // Template handling API
   router.get(
@@ -650,6 +660,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    instanceMember,
     getStandaloneImageController(),
   );
   router.put(
@@ -657,6 +668,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    instanceMember,
     putStandaloneSaveInstanceImageController(),
   );
   router.get(
@@ -664,6 +676,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    instanceMember,
     getStandaloneInstanceImageController(),
   );
   router.get(
@@ -671,6 +684,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    instanceMember,
     getStandaloneImagesController(),
   );
   router.post(
@@ -678,6 +692,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    instanceMember,
     upload.single("file"),
     postStandaloneUploadImageController(),
   );
@@ -723,6 +738,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
+    roomMember,
     getChatController(),
   );
   if (process.env.AI_SERVICES === "true") {

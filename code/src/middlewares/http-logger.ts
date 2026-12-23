@@ -10,13 +10,14 @@ import { LevelWithSilent, stdSerializers } from "pino";
 const isTokenParam = (param: string) => {
   const name = param.split("=")[0].replaceAll("+", " ");
   try {
-    return decodeURIComponent(name) === "_token";
+    const decoded = decodeURIComponent(name);
+    return decoded === "_token" || decoded === "_t";
   } catch {
     return false;
   }
 };
 
-const stripInternalToken = (url: string) => {
+export const stripInternalToken = (url: string) => {
   const queryStart = url.indexOf("?");
   if (queryStart === -1) {
     return url;
@@ -45,7 +46,10 @@ export function setupHttpLoggerMiddleware(app: Express) {
   const httpLogger = pinoHttp({
     logger: getLogger(),
     useLevel: httpLogLevel,
-    redact: ['req.headers["x-internal-token"]'],
+    redact: [
+      'req.headers["x-internal-token"]',
+      'req.headers["x-retention-token"]',
+    ],
     serializers: {
       req: (req) => {
         const serialized = stdSerializers.req(req);

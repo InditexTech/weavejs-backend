@@ -9,6 +9,8 @@ path = [
     ".github/**",
     "images/**",
     "REUSE.toml",
+    ".opencode/**",
+    "openspec/**",
     "repolinter.json",
 
     # repeated files licensing
@@ -21,7 +23,6 @@ path = [
 
     # code/ directory licensing
     "code/MCP-COMMANDS.md",
-    "cleanup-storage/src/whitelist.json",
     "code/config/**",
     "code/migrations/**",
     "code/fonts/**",
