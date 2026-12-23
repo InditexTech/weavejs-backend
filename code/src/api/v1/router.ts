@@ -45,9 +45,6 @@ import { getVideoController } from "./controllers/getVideo.js";
 import { postUploadVideoController } from "./controllers/postUploadVideo.js";
 import { delVideoController } from "./controllers/delVideo.js";
 import { getVideoPlaceholderController } from "./controllers/getVideoPlaceholder.js";
-import { postNegateImageController } from "./controllers/postNegateImage.js";
-import { postFlipImageController } from "./controllers/postFlipImage.js";
-import { postGrayscaleImageController } from "./controllers/postGrayscaleImage.js";
 import { postUploadRoomController } from "./controllers/postUploadRoom.js";
 import { getRoomToJsonController } from "./controllers/getRoomToJson.js";
 import { postTemplateController } from "./controllers/postTemplate.js";
@@ -275,33 +272,6 @@ export function setupApiV1Router(app: Application) {
     roomMember,
     json({ limit: "15mb" }),
     postRemoveBackgroundController(),
-  );
-  router.post(
-    `/${hubName}/rooms/:roomId/images/:imageId/negate`,
-    cors,
-    session,
-    auth,
-    roomMember,
-    json({ limit: "15mb" }),
-    postNegateImageController(),
-  );
-  router.post(
-    `/${hubName}/rooms/:roomId/images/:imageId/flip/:orientation`,
-    cors,
-    session,
-    auth,
-    roomMember,
-    json({ limit: "15mb" }),
-    postFlipImageController(),
-  );
-  router.post(
-    `/${hubName}/rooms/:roomId/images/:imageId/grayscale`,
-    cors,
-    session,
-    auth,
-    roomMember,
-    json({ limit: "15mb" }),
-    postGrayscaleImageController(),
   );
   router.post(
     `/ai/password/validate`,
