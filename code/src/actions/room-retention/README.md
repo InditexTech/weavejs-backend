@@ -51,11 +51,11 @@ curl -sS "$APP_HOST/weavebff/api/v3/weavejs/retention/runs/<runId>" \
   -H "x-retention-token: $RETENTION_TRIGGER_TOKEN"
 ```
 
-The body accepts `dryRun`, `allowDeleteAllRooms`, `protectedRooms`,
+The body accepts `dryRun`, `refuseDeleteAllRooms`, `protectedRooms`,
 `protectedUserIds`, `maxRoomsToDelete`, `maxBlobsToDelete`, `maxBlobsPercent` and
 `blobGraceHours`. Unknown fields and invalid values are rejected with 400,
 including list entries with quotes, brackets, spaces or separators. A run that
-would delete **every** room is refused unless `allowDeleteAllRooms` is true. The status shows the
+would delete **every** room is refused only when `refuseDeleteAllRooms` is true. The status shows the
 state (`queued`, `active`, `completed`, `failed`), and a `failed: true` flag on a
 completed run means some room or blob could not be removed.
 
@@ -135,7 +135,7 @@ storage and database settings are the backend's own.
 | `RETENTION_DRY_RUN`                                               | `true`             | `false` enables deletion               |
 | `RETENTION_PROTECTED_ROOMS`                                       | empty              | Protected room ids                     |
 | `RETENTION_PROTECTED_USER_IDS`                                    | empty              | Protected owner user ids               |
-| `RETENTION_ALLOW_DELETE_ALL_ROOMS`                                | `false`            | `true` lets a run delete every room    |
+| `RETENTION_REFUSE_DELETE_ALL_ROOMS`                                | `false`            | `true` refuses a run that deletes all  |
 | `RETENTION_MAX_ROOMS_TO_DELETE`                                   | `50`               | Abort above this many rooms            |
 | `RETENTION_MAX_BLOBS_TO_DELETE`                                   | `5000`             | Abort above this many blobs            |
 | `RETENTION_MAX_BLOBS_PERCENT`                                     | `50`               | Abort above this share of listed blobs |

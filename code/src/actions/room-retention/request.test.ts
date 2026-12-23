@@ -102,15 +102,18 @@ test("unknown fields are rejected so a typo cannot change a run", () => {
   assert.ok(invalid([]).length > 0);
 });
 
-test("deleting every room must be allowed explicitly and is off by default", () => {
-  assert.equal(parse({}).allowDeleteAllRooms, false);
-  assert.equal(parse({ allowDeleteAllRooms: true }).allowDeleteAllRooms, true);
-  assert.ok(invalid({ allowDeleteAllRooms: "true" }).length > 0);
+test("refusing to delete every room is off by default", () => {
+  assert.equal(parse({}).refuseDeleteAllRooms, false);
+  assert.equal(
+    parse({ refuseDeleteAllRooms: true }).refuseDeleteAllRooms,
+    true,
+  );
+  assert.ok(invalid({ refuseDeleteAllRooms: "true" }).length > 0);
   const config = toRetentionConfig(
-    parse({ allowDeleteAllRooms: true }),
+    parse({ refuseDeleteAllRooms: true }),
     storage,
   );
-  assert.equal(config.allowDeleteAllRooms, true);
+  assert.equal(config.refuseDeleteAllRooms, true);
 });
 
 test("entries pasted from another format are rejected, not silently ignored", () => {
