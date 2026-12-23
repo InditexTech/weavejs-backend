@@ -258,6 +258,7 @@ const generateImagesFromGemini = async ({
           jobId: null,
           removalJobId: null,
           removalStatus: null,
+          parentImageId: null,
         });
 
         actualImage.status = "generated";
@@ -404,6 +405,7 @@ const generateImagesFromChatGPT = async ({
           jobId: null,
           removalJobId: null,
           removalStatus: null,
+          parentImageId: null,
         });
 
         actualImage.status = "generated";

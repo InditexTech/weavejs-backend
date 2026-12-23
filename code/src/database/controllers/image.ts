@@ -13,9 +13,11 @@ export const getRoomImages = async (
   {
     roomId,
     since,
+    includeVersions = false,
   }: {
     roomId: string;
     since?: Date;
+    includeVersions?: boolean;
   },
   {
     limit = 20,
@@ -29,6 +31,7 @@ export const getRoomImages = async (
     where: {
       roomId,
       ...(since && { updatedAt: { [Op.gte]: since } }),
+      ...(!includeVersions && { parentImageId: null }),
     },
     order: [["updatedAt", "DESC"]],
     attributes: [
@@ -44,6 +47,7 @@ export const getRoomImages = async (
       "fileName",
       "removalJobId",
       "removalStatus",
+      "parentImageId",
       "createdAt",
       "updatedAt",
     ],
@@ -55,14 +59,17 @@ export const getRoomImages = async (
 export const getTotalRoomImages = async ({
   roomId,
   since,
+  includeVersions = false,
 }: {
   roomId: string;
   since?: Date;
+  includeVersions?: boolean;
 }): Promise<number> => {
   return ImageModel.count({
     where: {
       roomId,
       ...(since && { updatedAt: { [Op.gte]: since } }),
+      ...(!includeVersions && { parentImageId: null }),
     },
   });
 };
@@ -88,6 +95,7 @@ export const getImage = async ({
       "aspectRatio",
       "removalJobId",
       "removalStatus",
+      "parentImageId",
       "createdAt",
       "updatedAt",
     ],

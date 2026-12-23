@@ -55,6 +55,7 @@ export async function createImageJobRecords({
     jobId,
     removalJobId: null,
     removalStatus: null,
+    parentImageId: null,
   });
 }
 

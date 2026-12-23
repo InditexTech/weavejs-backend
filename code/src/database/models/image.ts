@@ -13,7 +13,8 @@ export type ImageOperation =
   | "flip-image"
   | "grayscale-image"
   | "image-generation"
-  | "image-edition";
+  | "image-edition"
+  | "image-adjustment";
 
 export type ImageAttributes = {
   roomId: string;
@@ -28,6 +29,7 @@ export type ImageAttributes = {
   jobId: string | null;
   removalJobId: string | null;
   removalStatus: ImageStatus | null;
+  parentImageId: string | null;
 };
 
 export type ImageIdentifier = Pick<ImageAttributes, "roomId" | "imageId">;
@@ -53,6 +55,7 @@ export class ImageModel
   declare jobId: string;
   declare removalJobId: string | null;
   declare removalStatus: ImageStatus | null;
+  declare parentImageId: string | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
 }
@@ -115,6 +118,10 @@ export const defineImageModel = async (sequelize: Sequelize) => {
         },
       },
       removalStatus: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      parentImageId: {
         type: DataTypes.STRING,
         allowNull: true,
       },
