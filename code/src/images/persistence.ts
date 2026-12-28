@@ -145,6 +145,28 @@ export class ImagesPersistenceHandler {
     }
   }
 
+  async properties(
+    imageName: string,
+  ): Promise<{ etag: string; contentType: string } | null> {
+    try {
+      if (!this._initialized) {
+        await this.setup();
+      }
+
+      const { etag, contentType } = await this._containerClient
+        .getBlockBlobClient(imageName)
+        .getProperties();
+
+      return {
+        etag: etag ?? "",
+        contentType: contentType ?? "application/octet-stream",
+      };
+    } catch (ex) {
+      this._logger.debug({ imageName, error: ex }, "Image properties not read");
+      return null;
+    }
+  }
+
   async persist(
     imageName: string,
     { mimeType, size }: { mimeType: string; size: number },

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { getServiceConfig } from "@/config/config.js";
-import { pipeline } from "stream/promises";
 import { ImagesPersistenceHandler } from "@/images/persistence.js";
 import { Request, Response } from "express";
+import { serveThumbnail } from "../serveThumbnail.js";
 
 export const getPageThumbnailController = () => {
   const config = getServiceConfig();
@@ -20,35 +20,6 @@ export const getPageThumbnailController = () => {
 
     const fileName = `${roomId}/${pageId}`;
 
-    if (!(await persistenceHandler.exists(fileName))) {
-      res
-        .status(404)
-        .json({ status: "KO", message: "Page thumbnail doesn't exists" });
-      return;
-    }
-
-    const { response } = await persistenceHandler.fetch(fileName);
-
-    if (response && response.readableStreamBody) {
-      // Setting headers for the response
-      res.set("Cache-Control", "public, max-age=86400"); // 1 day
-      res.setHeader("Content-Type", "application/octet-stream");
-
-      try {
-        // Pipe the blob stream directly to the response (no buffering in memory)
-        await pipeline(response.readableStreamBody, res);
-      } catch {
-        if (!res.headersSent) {
-          res.status(500).json({
-            status: "KO",
-            message: "Download page thumbnail failed",
-          });
-        }
-      }
-    } else {
-      res
-        .status(500)
-        .json({ status: "KO", message: "Error downloading page thumbnail" });
-    }
+    await serveThumbnail(persistenceHandler, fileName, "Page", req, res);
   };
 };
