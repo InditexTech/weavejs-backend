@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { pipeline } from "stream/promises";
+import { pipeline } from "node:stream/promises";
 import { Request, Response } from "express";
 import { ImagesPersistenceHandler } from "@/images/persistence.js";
 
