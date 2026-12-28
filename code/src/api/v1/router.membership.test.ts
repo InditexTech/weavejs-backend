@@ -72,3 +72,12 @@ test("previously unguarded room routes use roomMember", () => {
   expectGuarded("GET", "/rooms/:roomId/videos", "roomMember");
   expectGuarded("GET", "/rooms/:roomId/ai/chats/:chatId/stream", "roomMember");
 });
+
+// The controller reads `imageId` and `dataURL` from the body: with a raw parser
+// both are undefined, and the save is accepted but stores nothing.
+test("the image fallback route parses its body as JSON", () => {
+  const found = find("POST", "/pages/:pageId/image-fallback");
+  assert.equal(found.length, 1);
+  assert.match(found[0].middlewares, /\bjson\(/);
+  assert.doesNotMatch(found[0].middlewares, /\braw\(/);
+});

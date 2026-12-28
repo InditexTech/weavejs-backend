@@ -175,7 +175,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
-    raw({ type: "*/*", limit: "20mb" }),
+    json({ limit: "20mb" }),
     postUploadRoomImageFallbackController(),
   );
   router.get(
