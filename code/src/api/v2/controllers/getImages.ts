@@ -15,15 +15,19 @@ export const getImagesController = () => {
     const limit: string = (req.query.limit as string) ?? "20";
     const offset: string = (req.query.offset as string) ?? "0";
 
+    const includeVersions = req.query.includeVersions === "true";
+
     const total = await getTotalRoomImages({
       roomId,
       since: since ? new Date(since) : undefined,
+      includeVersions,
     });
 
     const roomImages = await getRoomImages(
       {
         roomId,
         since: since ? new Date(since) : undefined,
+        includeVersions,
       },
       {
         limit: parseInt(limit, 10),

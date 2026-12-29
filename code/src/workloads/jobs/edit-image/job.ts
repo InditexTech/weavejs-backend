@@ -325,6 +325,7 @@ export class EditImageJob {
         jobId,
         removalJobId: null,
         removalStatus: null,
+        parentImageId: null,
       });
     }
 

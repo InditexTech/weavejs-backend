@@ -7,6 +7,7 @@ import { getServiceConfig } from "@/config/config.js";
 import { getPage, getPageIndex } from "@/database/controllers/page.js";
 import { ImagesPersistenceHandler } from "@/images/persistence.js";
 import { Request, Response } from "express";
+import { thumbnailType } from "../thumbnailType.js";
 
 export const putPageThumbnailController = () => {
   const config = getServiceConfig();
@@ -38,9 +39,11 @@ export const putPageThumbnailController = () => {
       return;
     }
 
+    const mimeType = thumbnailType(thumbnail);
+
     await persistenceHandler.persist(
       `${roomId}/${pageId}`,
-      { size: thumbnail.size, mimeType: "image/png" },
+      { size: thumbnail.size, mimeType },
       thumbnail,
     );
 
@@ -52,7 +55,7 @@ export const putPageThumbnailController = () => {
     if (pageIndex === 1) {
       await persistenceHandlerRoom.persist(
         `${roomId}`,
-        { size: thumbnail.size, mimeType: "image/png" },
+        { size: thumbnail.size, mimeType },
         thumbnail,
       );
 
