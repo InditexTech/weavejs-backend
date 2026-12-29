@@ -7,7 +7,7 @@ Client-supplied image payloads are validated before any job, task or image recor
 ## Requirements
 
 ### Requirement: Image payloads are validated before job creation
-For the image operations negate, grayscale, flip, remove-background and image upload, the system SHALL decode the supplied image and confirm it is a readable image with positive width and height before creating a job, task or image record.
+For the image operations remove-background and image upload, the system SHALL decode the supplied image and confirm it is a readable image with positive width and height before creating a job, task or image record.
 
 #### Scenario: Undecodable image
 - **WHEN** a member submits an image operation whose `dataBase64` is not a decodable image
