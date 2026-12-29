@@ -35,5 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING**: `GET /{hub}/rooms/:roomId/simulate-ws-error` (state-changing debug route).
 - **BREAKING**: `GET /{hub}/rooms` (unscoped storage container listing).
+- **BREAKING**: `POST /api/v1/.../rooms/:roomId/images/:imageId/negate`, `.../flip/:orientation` and `.../grayscale`; the showcase does these operations in the browser. Existing images keep their stored `operation` values.
 
 [Unreleased]: https://github.com/InditexTech/weavejs/compare/HEAD
