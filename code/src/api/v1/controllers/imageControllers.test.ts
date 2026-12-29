@@ -12,9 +12,6 @@ const start = mock.fn(async (..._args: unknown[]) => "job-1");
 mock.module("@/workloads/workloads.js", {
   namedExports: {
     getJobHandler: () => ({
-      startNegateImageJob: start,
-      startGrayscaleImageJob: start,
-      startFlipImageJob: start,
       startRemoveImageBackgroundJob: start,
     }),
   },
@@ -22,9 +19,6 @@ mock.module("@/workloads/workloads.js", {
 mock.module("@/workloads/constants.js", {
   namedExports: {
     JOB_HANDLERS: {
-      NEGATE_IMAGE: "n",
-      GRAYSCALE_IMAGE: "g",
-      FLIP_IMAGE: "f",
       REMOVE_IMAGE_BACKGROUND: "r",
     },
   },
@@ -45,10 +39,6 @@ mock.module("@/config/config.js", {
   namedExports: { getServiceConfig: () => ({}) },
 });
 
-const { postNegateImageController } = await import("./postNegateImage.ts");
-const { postGrayscaleImageController } =
-  await import("./postGrayscaleImage.ts");
-const { postFlipImageController } = await import("./postFlipImage.ts");
 const { postRemoveBackgroundController } =
   await import("../../v2/controllers/postRemoveBackground.ts");
 
@@ -78,7 +68,7 @@ const call = async (
   };
   await handler(
     {
-      params: { roomId: "room-a", imageId: "img-1", orientation: "horizontal" },
+      params: { roomId: "room-a", imageId: "img-1" },
       headers: { "x-weave-user-id": "user-1", "x-weave-client-id": "c1" },
       session: { user: { id: "user-1" } },
       body,
@@ -89,9 +79,6 @@ const call = async (
 };
 
 const cases: [string, () => (req: never, res: never) => Promise<void>][] = [
-  ["negate", postNegateImageController],
-  ["grayscale", postGrayscaleImageController],
-  ["flip", postFlipImageController],
   ["remove-background", postRemoveBackgroundController],
 ];
 
