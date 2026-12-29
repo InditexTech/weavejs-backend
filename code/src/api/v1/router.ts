@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Application, Router, raw, json } from "express";
-import multer from "multer";
 import { getServiceConfig } from "../../config/config.js";
 import { getRoomConnectController } from "./controllers/getRoomConnect.js";
 import { getImageController } from "./controllers/getImage.js";
@@ -105,6 +104,7 @@ import { getAllPagesController } from "./controllers/pages/getAllPages.js";
 import { getRoomImageFallbackController } from "./controllers/getRoomImageFallback.js";
 import { postUploadRoomImageFallbackController } from "./controllers/postUploadRoomImageFallback.js";
 import { getLogger } from "@/logger/logger.js";
+import { uploadSingleFile } from "@/middlewares/upload.js";
 import {
   aiImageOperationRateLimit,
   aiPasswordRateLimit,
@@ -131,8 +131,8 @@ export function setupApiV1Router(app: Application) {
   const router: Router = Router();
   const routerBasePath = "/api/v1";
 
-  // Setup multer to upload files
-  const upload = multer({ limits: { fileSize: 100 * 1024 * 1024 } });
+  // Setup file uploads
+  const upload = uploadSingleFile("file");
 
   // Setup cors
   const cors = getCorsMiddleware(routerBasePath);
@@ -188,7 +188,7 @@ export function setupApiV1Router(app: Application) {
     cors,
     session,
     auth,
-    upload.single("file"),
+    upload,
     postUploadRoomController(),
   );
 
@@ -288,7 +288,7 @@ export function setupApiV1Router(app: Application) {
     auth,
     roomImageUploadRateLimit,
     roomMember,
-    upload.single("file"),
+    upload,
     postUploadImageController(),
   );
   router.delete(
@@ -336,7 +336,7 @@ export function setupApiV1Router(app: Application) {
     auth,
     roomVideoUploadRateLimit,
     roomMember,
-    upload.single("file"),
+    upload,
     postUploadVideoController(),
   );
   router.delete(
@@ -663,7 +663,7 @@ export function setupApiV1Router(app: Application) {
     session,
     auth,
     instanceMember,
-    upload.single("file"),
+    upload,
     postStandaloneUploadImageController(),
   );
 
@@ -698,7 +698,7 @@ export function setupApiV1Router(app: Application) {
     session,
     auth,
     instanceMember,
-    upload.single("file"),
+    upload,
     postTemplatesUploadImageController(),
   );
 
