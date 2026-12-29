@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Express, Router, json } from "express";
-import multer from "multer";
 import { getServiceConfig } from "../../config/config.js";
 import { getCorsMiddleware } from "../../middlewares/cors.js";
 import { postGenerateImageController } from "./controllers/postGenerateImage.js";
@@ -26,6 +25,7 @@ import {
 } from "@/middlewares/api-rate-limit.js";
 import { roomMember } from "../../middlewares/room-member.js";
 import { internalToken } from "../../middlewares/internal-token.js";
+import { uploadSingleFile } from "../../middlewares/upload.js";
 
 const router: Router = Router();
 
@@ -43,8 +43,8 @@ export function setupApiV2Router(app: Express) {
   const router: Router = Router();
   const routerBasePath = "/api/v2";
 
-  // Setup multer to upload files
-  const upload = multer({ limits: { fileSize: 100 * 1024 * 1024 } });
+  // Setup file uploads
+  const upload = uploadSingleFile("file");
 
   // Setup cors
   const cors = getCorsMiddleware(routerBasePath);
@@ -95,7 +95,7 @@ export function setupApiV2Router(app: Express) {
     session,
     auth,
     roomMember,
-    upload.single("file"),
+    upload,
     postUploadImageController(),
   );
   router.delete(
@@ -111,6 +111,7 @@ export function setupApiV2Router(app: Express) {
     cors,
     session,
     auth,
+    aiImageOperationRateLimit,
     roomMember,
     json({ limit: "15mb" }),
     postRemoveBackgroundController(),
